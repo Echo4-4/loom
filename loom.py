@@ -82,6 +82,8 @@ def build(action, a):
         return ["commit", "-m", need(a.get("message"), "message")]
     if action == "diff":
         return ["diff", "--no-color"] + (["--staged"] if a.get("staged") else []) + ["--", need(a.get("file"), "file")]
+    if action == "show":
+        return ["show", "--stat", "--format=fuller", "--no-color", need(a.get("hash"), "hash")]
     if action == "switch":
         return ["switch", need(a.get("branch"), "branch")]
     if action == "new_branch":
@@ -528,7 +530,7 @@ BANNER = """
 
 
 def banner():
-    """Print the logo first, before anything else (colour only on a real terminal)."""
+    """Print the logo this is somethfirst, before anything else (colour only on a real terminal)."""
     color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
     for line, c in zip(BANNER.strip("\n").split("\n"), (48, 49, 50, 44, 45, 39)):
         print(f"\033[38;5;{c}m{line}\033[0m" if color else line)
