@@ -37,6 +37,10 @@ Loom is a single Python file plus a single HTML page. It runs on your own machin
 - Set `origin` from the page and push with a personal access token
 - The token is sent to git for that single push only. It is never written to `.git/config` or to disk
 
+**Folder picker**
+- A **Browse** button sits next to every path box (open a repo, compare with another folder). It pops up a mini file explorer: click folders to move around, use **Up**, **⌂** (home) or type a path, tick **hidden** to see dot-folders, then press **Select**
+- Compare also lets you pick a single file. Git repos are tagged in the list. `Esc` cancels
+
 **Polish**
 - Themes (Noir, Dracula, Tokyo) plus a light/dark switch
 - Command palette (`Ctrl/Cmd + K`), keyboard shortcuts, and an in-app help guide (`?`)
@@ -152,6 +156,7 @@ Loom is meant for use on your own machine.
 - Requests with any other `Host` header are rejected, which blocks DNS-rebinding attacks.
 - Every API call needs a random per-run token, sent in the `X-Loom-Token` header.
 - The local file viewer only reads files inside the repo folder you opened. Paths that escape it are refused.
+- The Browse picker only lists names of folders and files (never contents), and needs the same token.
 - Tokens you paste are used for one request and are not stored or logged. They are redacted from command output.
 
 Keep in mind that the command bar runs git commands as you, with the same power as your terminal. Do not expose Loom to a network or put it behind a public proxy.
@@ -173,6 +178,7 @@ All routes live under `/api/` and require the token header.
 | --- | --- |
 | `POST /api/run` | Run a git action in a local repo |
 | `POST /api/file` | Read a local file for the viewer |
+| `POST /api/browse` | List folders (and optionally files) for the Browse picker |
 | `POST /api/remote` | Map a GitHub repo (file list) |
 | `POST /api/remote_graph` | Commit graph of a GitHub repo |
 | `POST /api/remote_file` | Read a GitHub file for the viewer |

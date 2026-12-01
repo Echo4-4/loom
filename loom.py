@@ -479,6 +479,56 @@ def apply(r: Apply):
     return {"results": res, "backup": str(used) if used else ""}
 
 
+# ---- Folder picker: lets the page browse the machine instead of pasting paths ----
+class Browse(BaseModel):
+    path: str = ""
+    files: bool = False     # also list files (compare can take a single file)
+    hidden: bool = False    # include dot-folders / dot-files
+
+
+def drives():
+    return [f"{c}:\\" for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if os.path.exists(f"{c}:\\")]
+
+
+@app.post("/api/browse")
+def browse(r: Browse):
+    """List the sub-folders (and optionally files) of one folder, for the in-page picker."""
+    home, raw = str(Path.home()), (r.path or "").strip()
+    if os.name == "nt" and raw == "@drives":
+        return {"path": "@drives", "parent": None, "home": home, "git": False, "files": [],
+                "dirs": [{"n": d, "git": False} for d in drives()]}
+    p = Path(raw).expanduser() if raw else Path(home)
+    if not p.is_absolute():
+        p = Path(home)
+    while not p.is_dir():          # a file or a vanished folder: fall back to the nearest folder
+        if p.parent == p:
+            p = Path(home)
+            break
+        p = p.parent
+    p = p.resolve()
+    dirs, files = [], []
+    try:
+        with os.scandir(p) as it:
+            for e in it:
+                if len(dirs) + len(files) >= 3000:
+                    break
+                if not r.hidden and e.name.startswith("."):
+                    continue
+                try:
+                    if e.is_dir():
+                        dirs.append({"n": e.name, "git": os.path.exists(os.path.join(e.path, ".git"))})
+                    elif r.files and e.is_file():
+                        files.append({"n": e.name, "s": e.stat().st_size})
+                except OSError:
+                    pass
+    except OSError as ex:
+        raise HTTPException(400, f"cannot open {p}: {ex.strerror or ex}")
+    key = lambda x: x["n"].lower()
+    parent = str(p.parent) if p.parent != p else ("@drives" if os.name == "nt" else None)
+    return {"path": str(p), "parent": parent, "home": home, "git": (p / ".git").exists(),
+            "dirs": sorted(dirs, key=key), "files": sorted(files, key=key)}
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
     return (HERE / "index.html").read_text(encoding="utf-8")
@@ -505,6 +555,8 @@ IN THE PAGE
                 then merge hunks, join, replace or copy into the repo. The other
                 side is never changed; overwritten files are backed up to
                 ~/.loom-backups first.
+  Browse        the Browse button next to any path box opens a mini file
+                explorer: click folders to move around, then Select.
   Help          press ? or click Help for the full in-app guide.
 
 PUSH OVER HTTPS
