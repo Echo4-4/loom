@@ -54,56 +54,73 @@ Loom is a single Python file plus a single HTML page. It runs on your own machin
 
 ## Install
 
+Pick your system. You need Python 3.9+ and `git` first.
+
+**Linux / macOS**
+
 ```bash
 git clone https://github.com/<you>/loom.git
 cd loom
-pip install fastapi uvicorn
+python3 -m pip install -r requirements.txt
+```
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/<you>/loom.git
+cd loom
+python -m pip install -r requirements.txt
 ```
 
 `loom.py` and `index.html` must stay in the same folder.
 
+> On a newer macOS/Linux Python you may see `externally-managed-environment`. Fix it with a virtual environment: `python3 -m venv .venv && source .venv/bin/activate`, then run the install again.
+
 ## Run
 
 ```bash
-python loom.py                    # start, then paste a repo path in the page
-python loom.py /path/to/repo      # open a local repo straight away
-python loom.py --port 9000        # use another port (default 8765)
-python loom.py --no-browser       # don't auto-open the browser
-python loom.py help               # print the usage guide
+python3 loom.py                    # start, then paste a repo path in the page
+python3 loom.py /path/to/repo      # open a local repo straight away
+python3 loom.py --port 9000        # use another port (default 8765)
+python3 loom.py --no-browser       # don't auto-open the browser
+python3 loom.py help               # print the usage guide
 ```
 
-
-```markdown
-### Make executable globally (Optional)
-
-To run Loom from any folder by just typing `loom` instead of `python loom.py`:
-
-1. **Create the global launcher:**  
-   *(Run this command from inside the cloned `loom` directory)*
-   ```bash
-   mkdir -p ~/.local/bin
-   cat << EOF > ~/.local/bin/loom
-   #!/usr/bin/env bash
-   python3 "$(pwd)/loom.py" "\$@"
-   EOF
-   chmod +x ~/.local/bin/loom
-   ```
-
-2. **Ensure `~/.local/bin` is in your PATH:**  
-   If you cannot run `loom` immediately, ensure your shell knows where to find the custom commands:
-
-   * **For Zsh (`zsh`):**
-     ```zsh
-     echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
-     ```
-
-   * **For Bash (`bash`):**
-     ```bash
-     echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
-     ```
-
+On Windows, use `python` instead of `python3`.
 
 Loom prints a URL such as `http://127.0.0.1:8765/?token=...` and opens it in your browser. The token changes on every run.
+
+### Run it from anywhere (optional)
+
+This lets you type `loom` in any folder instead of `python3 loom.py`. Run these from inside the cloned `loom` folder.
+
+**Linux / macOS**
+
+```bash
+chmod +x loom.py
+mkdir -p ~/.local/bin
+ln -sf "$PWD/loom.py" ~/.local/bin/loom
+```
+
+If `loom` isn't found afterwards, add `~/.local/bin` to your PATH, then open a new terminal:
+
+```bash
+# zsh (default on macOS)
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+
+# bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+```
+
+**Windows (PowerShell)**
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\bin" | Out-Null
+Set-Content "$HOME\bin\loom.cmd" "@python `"$PWD\loom.py`" %*"
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\bin", "User")
+```
+
+Open a new terminal and `loom` works. If you move the `loom` folder, run the commands again.
 
 ## Usage
 
