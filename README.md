@@ -59,7 +59,7 @@ Pick your system. You need Python 3.9+ and `git` first.
 **Linux / macOS**
 
 ```bash
-git clone https://github.com/<you>/loom.git
+git clone https://github.com/Echo4-4/loom.git
 cd loom
 python3 -m pip install -r requirements.txt
 ```
