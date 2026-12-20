@@ -67,7 +67,7 @@ python3 -m pip install -r requirements.txt
 **Windows (PowerShell)**
 
 ```powershell
-git clone https://github.com/<you>/loom.git
+git clone https://github.com/Echo4-4/loom.git
 cd loom
 python -m pip install -r requirements.txt
 ```
