@@ -63,7 +63,9 @@ Loom is a single Python file plus a single HTML page. It runs on your own machin
 - Compare also lets you pick a single file. Git repos are tagged in the list. `Esc` cancels
 
 **Polish**
-- Themes (Noir, Dracula, Tokyo) plus a light/dark switch
+- **Themes**: 14 built in (Loom Noir, Plain, Tropical, Cyberpunk, Hacker, SOC Console, Cloud Console, Nord, Solarized, Dracula, Tokyo Night, High Contrast, Paper, Monochrome). Light and dark are modes, not separate themes. Every theme passes WCAG AA contrast for body text, and the check runs in code (`themeReport()` in the browser console)
+- **Settings** (⚙ or `Ctrl/Cmd + ,`): theme previews, light/dark/system, accent colour with a contrast check, density, text size, background pattern; animation tiers; launch behaviour; default branch for Init; auto-fetch; confirmations. Changes apply instantly, are saved to `~/.config/loom/settings.json`, and can be searched, reset per section, exported and imported
+- **Motion in three tiers**: essential feedback (always on, can be reduced), fluid transitions (on by default), ambient effects such as code rain, scanlines and a graph lane pulse (off until you turn them on). Loom follows your system's reduced-motion setting unless you override it in Settings
 - Command palette (`Ctrl/Cmd + K`), keyboard shortcuts, and an in-app help guide (`?`)
 - Zen mode
 
@@ -189,6 +191,7 @@ git config --global credential.helper store
 | --- | --- |
 | `?` | Open help |
 | `Ctrl/Cmd + K` | Command palette |
+| `Ctrl/Cmd + ,` | Settings |
 | `Alt + A` | Add all |
 | `Alt + S` | Stash |
 | `Alt + D` | Diff tab |
@@ -204,7 +207,7 @@ git config --global credential.helper store
 | `Alt + Z` | Toggle Zen mode |
 | `Alt + M` | Toggle light / dark |
 | `Alt + H` | Help |
-| `Esc` | Close the file viewer, palette or help. Press twice to go back to the Diff tab |
+| `Esc` | Close settings, the file viewer, palette or help. Press twice to go back to the Diff tab |
 
 The palette lists every available action.
 
@@ -220,6 +223,9 @@ Loom is meant for use on your own machine.
 - Tokens you paste stay in the page's memory, are sent only with the request that needs them, and are never stored or logged. They are redacted from command output.
 - The conflict resolver and hunk staging only write inside the opened repo, and the resolver refuses to save if the file changed on disk since you opened it.
 - Commands that would open an editor (rebase continue, merges, squash) run with a no-op editor, so nothing hangs waiting for a terminal.
+
+- Settings are saved to `~/.config/loom/settings.json` (`%APPDATA%\loom` on Windows, or the path in `LOOM_CONFIG`). Keys that look like tokens, passwords or secrets are stripped before writing.
+- Loom has no LAN or Tailscale mode on purpose. For remote use, tunnel over SSH.
 
 Keep in mind that the command bar runs git commands as you, with the same power as your terminal. Do not expose Loom to a network or put it behind a public proxy.
 
@@ -251,6 +257,7 @@ All routes live under `/api/` and require the token header.
 | `POST /api/repos_status` | Quick status of many repos for the workspace |
 | `POST /api/rebase_plan`, `/api/rebase_run` | Interactive rebase |
 | `POST /api/gh/info`, `/api/gh/pr_preview`, `/api/gh/pr_create`, `/api/gh/pr_merge`, `/api/gh/pr_close` | Pull requests |
+| `GET /api/settings`, `PUT /api/settings` | Read and save preferences (JSON with `"version": 1`) |
 
 ## Contributing
 

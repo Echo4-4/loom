@@ -1300,6 +1300,65 @@ def browse(r: Browse):
             "dirs": sorted(dirs, key=key), "files": sorted(files, key=key)}
 
 
+# ---------------------------------------------------------------- settings
+# Appearance, animation, workspace and git preferences live in one JSON file:
+# ~/.config/loom/settings.json (XDG_CONFIG_HOME respected, %APPDATA%\loom on Windows).
+# Tokens are never written here: the token box is session-only by design.
+def settings_path():
+    if os.environ.get("LOOM_CONFIG"):
+        return Path(os.environ["LOOM_CONFIG"])
+    if os.name == "nt" and os.environ.get("APPDATA"):
+        base = Path(os.environ["APPDATA"])
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "loom" / "settings.json"
+
+
+SECRET_KEYS = re.compile(r"token|password|secret", re.I)
+
+
+def scrub(o):
+    if isinstance(o, dict):
+        return {k: scrub(v) for k, v in o.items() if not SECRET_KEYS.search(str(k))}
+    if isinstance(o, list):
+        return [scrub(v) for v in o]
+    return o
+
+
+@app.get("/api/settings")
+def get_settings():
+    p = settings_path()
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("version") == 1:
+            return data
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+@app.put("/api/settings")
+async def put_settings(request: Request):
+    raw = await request.body()
+    if len(raw) > 256 * 1024:
+        raise HTTPException(413, "settings too large")
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        raise HTTPException(400, "settings must be JSON")
+    if not isinstance(data, dict) or data.get("version") != 1:
+        raise HTTPException(400, 'settings must be an object with "version": 1')
+    p = settings_path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(scrub(data), indent=2), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError as e:
+        raise HTTPException(500, f"could not write {p}: {e}")
+    return {"ok": True, "path": str(p)}
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
     return (HERE / "index.html").read_text(encoding="utf-8")
