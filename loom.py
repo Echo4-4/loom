@@ -29,11 +29,14 @@ async def guard(request: Request, call_next):
     return await call_next(request)
 
 
-def run_git(args, cwd, timeout=60, extra_env=None, redact=()):
+def run_git(args, cwd, timeout=60, extra_env=None, redact=(), stdin=None):
     t = time.time()
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C", **(extra_env or {})}
+    # GIT_EDITOR=":" is a no-op in git's shell: commands that would open an editor
+    # (rebase --continue, merge, squash) accept the default message instead of hanging.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C", "GIT_EDITOR": ":",
+           "GIT_MERGE_AUTOEDIT": "no", **(extra_env or {})}
     try:
-        p = subprocess.run(["git", *args], cwd=cwd, capture_output=True,
+        p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, input=stdin,
                            text=True, timeout=timeout, env=env)
         out, err, code = p.stdout, p.stderr, p.returncode
     except subprocess.TimeoutExpired:
@@ -41,9 +44,114 @@ def run_git(args, cwd, timeout=60, extra_env=None, redact=()):
     except FileNotFoundError:
         out, err, code = "", "git is not installed (sudo apt install git)", 127
     for s in redact:
-        out, err = out.replace(s, "***"), err.replace(s, "***")
-    return {"command": "git " + shlex.join(args), "stdout": out, "stderr": err,
-            "exit_code": code, "duration": round(time.time() - t, 3)}
+        if s:
+            out, err = out.replace(s, "***"), err.replace(s, "***")
+    r = {"command": "git " + shlex.join(args), "stdout": out, "stderr": err,
+         "exit_code": code, "duration": round(time.time() - t, 3)}
+    if code:
+        h = explain(out + "\n" + err)
+        if h:
+            r["hint"] = h
+    return r
+
+
+def auth_env(token):
+    """One-shot auth header for a network command. Never written to .git/config."""
+    token = (token or "").strip()
+    if not token:
+        return {}, ()
+    auth = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    return ({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraHeader",
+             "GIT_CONFIG_VALUE_0": "Authorization: Basic " + auth}, (token, auth))
+
+
+def git_net(args, cwd, token="", timeout=180):
+    env, red = auth_env(token)
+    return run_git(args, cwd, timeout, env, red)
+
+
+# ---- Error doctor: turn git's errors into plain words and a one-click fix ----------
+# Each rule: (regex, title, explanation, [fix ids]). The page maps fix ids to buttons.
+DOCTOR = [
+    (r"\(fetch first\)|non-fast-forward|Updates were rejected because the (tip of your current branch is behind|remote contains work)",
+     "GitHub has commits you don't have",
+     "The remote branch has commits that are not on your computer. This happens when you created the repo on GitHub "
+     "with a README, licence or .gitignore, or pushed from somewhere else. Bring those commits in first, then push. "
+     "Sync does it for you: it rebases your commits on top of the remote ones and pushes.",
+     ["sync_rebase", "sync_merge"]),
+    (r"Need to specify how to reconcile divergent branches|divergent branches",
+     "Your branch and the remote have both moved on",
+     "Git needs to know how to join them. Rebase puts your commits on top of the remote ones and keeps history "
+     "straight. Merge keeps both histories and adds a merge commit. If you're not sure, pick rebase.",
+     ["pull_rebase", "pull_merge"]),
+    (r"refusing to merge unrelated histories",
+     "The two histories have nothing in common",
+     "Your local repo and the GitHub repo were started separately, for example a new GitHub repo with a README. "
+     "Rebasing your commits on top of the remote ones joins them without a merge commit.",
+     ["sync_rebase", "sync_merge"]),
+    (r"has no upstream branch|no tracking information for the current branch|There is no tracking information",
+     "This branch isn't linked to GitHub yet",
+     "Push it once with 'set upstream' and later pushes and pulls will know where to go.",
+     ["push_upstream"]),
+    (r"src refspec .* does not match any",
+     "Nothing to push on that branch",
+     "Either you haven't made a commit yet, or the branch name differs from the one you're pushing "
+     "(e.g. 'master' locally and 'main' on GitHub). Commit first, or check the branch name in the sidebar.",
+     []),
+    (r"Your local changes to the following files would be overwritten|You have unstaged changes|cannot (pull|rebase) with rebase|Please commit or stash them|contains uncommitted changes",
+     "You have uncommitted changes in the way",
+     "Commit them, or let Loom stash them for a moment while it rebases ('autostash'). They come back afterwards.",
+     ["pull_rebase", "stash"]),
+    (r"CONFLICT|could not apply|Merge conflict|fix conflicts and then commit|Resolve all conflicts|unmerged files|needs merge",
+     "There are conflicts to resolve",
+     "The same lines changed on both sides. Open the conflict resolver, pick a side for each block (or edit it), "
+     "then Continue. Abort puts everything back the way it was.",
+     ["open_conflicts", "abort_op"]),
+    (r"Please tell me who you are|unable to auto-detect email address|empty ident name",
+     "Git doesn't know your name yet",
+     "Every commit records an author. Set your name and email once for this repo.",
+     ["set_identity"]),
+    (r"Authentication failed|could not read Username|terminal prompts disabled|Invalid username or password|HTTP Basic: Access denied",
+     "GitHub needs a token",
+     "Paste a personal access token in the token box (Help, then Push over HTTPS) and try again. "
+     "The token is only used for that command and is never saved.",
+     ["focus_token"]),
+    (r"Permission to .* denied|The requested URL returned error: 403|write access to repository not granted",
+     "The token can't write to this repo",
+     "Give the token 'Contents: Read and write' (and 'Pull requests: Read and write' for PRs) for this repository.",
+     ["focus_token"]),
+    (r"'origin' does not appear to be a git repository|No such remote 'origin'|No configured push destination",
+     "There's no GitHub remote yet",
+     "Paste your repo's https URL in the Remote box and click Set.",
+     ["focus_remote"]),
+    (r"not a git repository",
+     "This folder isn't a git repo yet",
+     "Click Init to start tracking it.",
+     ["init"]),
+    (r"No rebase in progress|There is no merge to abort|no cherry-pick or revert in progress",
+     "Nothing to continue",
+     "There isn't an operation in progress any more.",
+     []),
+    (r"nothing to commit|no changes added to commit",
+     "Nothing to commit",
+     "Stage some files first (+ next to a file, or Add all).",
+     []),
+    (r"GH001|exceeds GitHub's file size limit|this exceeds .* file size limit",
+     "A file is too big for GitHub",
+     "GitHub rejects files over 100 MB. Remove it from the commit (and add it to .gitignore) or use Git LFS.",
+     []),
+    (r"You are not currently on a branch|HEAD detached",
+     "You're not on a branch (detached HEAD)",
+     "Create a branch here with the + box in the sidebar to keep your work, or switch to an existing branch.",
+     []),
+]
+
+
+def explain(text):
+    for pat, title, body, fixes in DOCTOR:
+        if re.search(pat, text):
+            return {"title": title, "text": body, "fixes": fixes}
+    return None
 
 
 SIMPLE = {
@@ -92,6 +200,34 @@ def build(action, a):
         if a.get("upstream"):
             return ["push", "-u", "origin", need(a.get("branch"), "branch")]
         return ["push"]
+    # pull with an explicit strategy (no more "how to reconcile divergent branches")
+    if action in ("pull_rebase", "pull_merge", "pull_ff"):
+        mode = {"pull_rebase": ["--rebase", "--autostash"], "pull_merge": ["--no-rebase", "--no-edit"],
+                "pull_ff": ["--ff-only"]}[action]
+        tail = ["origin", need(a.get("branch"), "branch")] if a.get("branch") and not a.get("has_upstream") else []
+        return ["pull", *mode, *tail]
+    if action == "rebase":
+        return ["rebase", "--autostash", need(a.get("onto"), "branch")]
+    if action == "merge":
+        extra = ["--allow-unrelated-histories"] if a.get("unrelated") else []
+        return ["merge", "--no-edit", *extra, need(a.get("branch"), "branch")]
+    if action == "push_force":   # after an interactive rebase rewrote already-pushed commits
+        return ["push", "--force-with-lease"]
+    if action == "delete_branch":
+        return ["branch", "-D" if a.get("force") else "-d", need(a.get("branch"), "branch")]
+    if action == "delete_remote_branch":
+        return ["push", "origin", "--delete", need(a.get("branch"), "branch")]
+    if action == "use_side":  # conflict: take one whole side of a file
+        side = {"ours": "--ours", "theirs": "--theirs"}.get(a.get("side"))
+        if not side:
+            raise HTTPException(400, "side must be ours or theirs")
+        return ["checkout", side, "--", need(a.get("file"), "file")]
+    if action == "mark_resolved":
+        return ["add", "--", need(a.get("file"), "file")]
+    if action == "resolve_delete":
+        return ["rm", "--", need(a.get("file"), "file")]
+    if action == "show_base":   # rewrite conflict markers with the common-ancestor section
+        return ["checkout", "--conflict=diff3", "--", need(a.get("file"), "file")]
     if action == "raw":  # command bar: "git log --oneline -10"
         parts = shlex.split(a.get("cmd", ""))
         if parts and parts[0] == "git":
@@ -108,26 +244,255 @@ class Req(BaseModel):
     args: dict = {}
 
 
+NET = {"fetch", "pull", "pull_rebase", "pull_merge", "pull_ff", "push", "push_force", "delete_remote_branch"}
+
+
+def repo_dir(path):
+    p = Path(path).expanduser()
+    if not p.is_dir():
+        raise HTTPException(400, "not a directory: " + path)
+    return str(p.resolve())
+
+
 @app.post("/api/run")
 def run(r: Req):
-    p = Path(r.path).expanduser()
-    if not p.is_dir():
-        raise HTTPException(400, "not a directory: " + r.path)
-    cwd, a = str(p.resolve()), r.args
+    cwd, a = repo_dir(r.path), r.args
     if r.action == "set_remote":
         url = need(a.get("url"), "url")
         if not url.startswith(("https://", "git@", "ssh://")):
             raise HTTPException(400, "use an https:// URL")
         has = run_git(["remote", "get-url", "origin"], cwd)["exit_code"] == 0
         return run_git(["remote", "set-url" if has else "add", "origin", url], cwd)
-    if r.action == "push_https":
-        # Token goes in a one-shot auth header via env: never saved to .git/config.
-        tok = need(a.get("token"), "token")
-        auth = base64.b64encode(f"x-access-token:{tok}".encode()).decode()
-        env = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraHeader",
-               "GIT_CONFIG_VALUE_0": "Authorization: Basic " + auth}
-        return run_git(build("push", a), cwd, 120, env, (tok, auth))
+    if r.action == "set_identity":
+        name, email = need(a.get("name"), "name"), need(a.get("email"), "email")
+        res = run_git(["config", "user.name", name], cwd)
+        return res if res["exit_code"] else run_git(["config", "user.email", email], cwd)
+    if r.action == "push_https":       # kept for older pages: same as push with a token
+        return git_net(build("push", a), cwd, need(a.get("token"), "token"))
+    if r.action in ("op_continue", "op_skip", "op_abort"):
+        op = repo_state(cwd)["op"]
+        if not op:
+            return {"command": "(nothing in progress)", "stdout": "", "exit_code": 1, "duration": 0,
+                    "stderr": "No rebase, merge or cherry-pick is in progress.", "hint": explain("No rebase in progress")}
+        verb = r.action[3:]
+        if op == "merge" and verb == "continue":   # merge --continue needs git 2.12+, commit works everywhere
+            return run_git(["commit", "--no-edit"], cwd)
+        if verb == "skip" and op == "merge":
+            raise HTTPException(400, "a merge can't skip; resolve or abort it")
+        return run_git([op, "--" + verb], cwd)
+    if r.action in ("stage_hunk", "unstage_hunk", "discard_hunk"):
+        return hunk_apply(cwd, r.action, a)
+    if r.action in NET:
+        return git_net(build(r.action, a), cwd, a.get("token", ""))
     return run_git(build(r.action, a), cwd)
+
+
+# ---- Repository state: rebase / merge / cherry-pick in progress, conflicts ----------
+def git_path(cwd, name):
+    r = run_git(["rev-parse", "--git-path", name], cwd)
+    return (Path(cwd) / r["stdout"].strip()) if not r["exit_code"] else None
+
+
+def rd(p):
+    try:
+        return p.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def short_ref(ref):
+    return re.sub(r"^refs/(heads|remotes)/", "", ref or "")
+
+
+def repo_state(cwd):
+    """What is git in the middle of, and which files are conflicted?"""
+    out = {"op": None, "step": None, "onto": None, "head_name": None, "conflicts": []}
+    rm, ra = git_path(cwd, "rebase-merge"), git_path(cwd, "rebase-apply")
+    if rm and rm.is_dir():
+        out.update(op="rebase", head_name=short_ref(rd(rm / "head-name")), onto=rd(rm / "onto")[:7],
+                   step=f"{rd(rm / 'msgnum')}/{rd(rm / 'end')}")
+    elif ra and ra.is_dir() and not (ra / "applying").exists():
+        out.update(op="rebase", head_name=short_ref(rd(ra / "head-name")), onto=rd(ra / "onto")[:7],
+                   step=f"{rd(ra / 'next')}/{rd(ra / 'last')}")
+    else:
+        for f, op in (("MERGE_HEAD", "merge"), ("CHERRY_PICK_HEAD", "cherry-pick"), ("REVERT_HEAD", "revert")):
+            p = git_path(cwd, f)
+            if p and p.exists():
+                out["op"] = op
+                if op == "merge":
+                    m = re.search(r"(?:branch|commit) '([^']+)'", rd(git_path(cwd, "MERGE_MSG") or Path("/nonexistent")))
+                    out["onto"] = m.group(1) if m else rd(p)[:7]
+                break
+    s = run_git(["status", "--porcelain=v1", "-z"], cwd)
+    if not s["exit_code"]:
+        it = iter(s["stdout"].split("\0"))
+        for e in it:
+            xy = e[:2]
+            if xy[:1] in ("R", "C"):
+                next(it, None)            # renames carry the old path as an extra field
+            if xy in ("DD", "AU", "UD", "UA", "DU", "AA", "UU"):
+                out["conflicts"].append({"file": e[3:], "kind": xy})
+    return out
+
+
+class PathReq(BaseModel):
+    path: str
+
+
+@app.post("/api/state")
+def state(r: PathReq):
+    return repo_state(repo_dir(r.path))
+
+
+# ---- Hunk and line staging ---------------------------------------------------------
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def split_diff(text):
+    """git diff for ONE file -> (header lines, [hunk line lists])."""
+    head, hunks = [], []
+    for line in text.split("\n"):
+        if line.startswith("@@"):
+            hunks.append([line])
+        elif hunks:
+            hunks[-1].append(line)
+        elif line:
+            head.append(line)
+    for h in hunks:                       # drop the trailing "" left by split
+        while len(h) > 1 and h[-1] == "":
+            h.pop()
+    return head, hunks
+
+
+def pick_lines(hunk, keep, reverse):
+    """Rebuild a hunk that only carries the selected +/- lines.
+    Forward (stage):   unselected '+' are dropped, unselected '-' become context.
+    Reverse (unstage / discard): unselected '+' become context, unselected '-' are dropped."""
+    out, emitted = [hunk[0]], True
+    for i, line in enumerate(hunk[1:], 1):
+        t = line[:1]
+        if t == "\\":
+            if emitted:
+                out.append(line)
+            continue
+        emitted = True
+        if t in "+-" and line and i not in keep:
+            if (t == "+") != reverse:     # forward '+'  or reverse '-'  -> drop
+                emitted = False
+                continue
+            line = " " + line[1:]         # forward '-' or reverse '+' -> context
+        out.append(line)
+    return out
+
+
+def hunk_apply(cwd, action, a):
+    f = need(a.get("file"), "file")
+    staged = action == "unstage_hunk"
+    d = run_git(["diff", "--no-color", "--no-ext-diff", *(["--cached"] if staged else []), "--", f], cwd)
+    if d["exit_code"]:
+        return d
+    head, hunks = split_diff(d["stdout"])
+    try:
+        idx = int(a.get("hunk"))
+        hunk = hunks[idx]
+    except (TypeError, ValueError, IndexError):
+        raise HTTPException(409, "the diff changed - refresh it and try again")
+    if a.get("expect") and a["expect"] != hunk[0]:
+        raise HTTPException(409, "the diff changed - refresh it and try again")
+    lines = a.get("lines")
+    reverse = action != "stage_hunk"
+    if lines is not None:
+        keep = {int(x) for x in lines}
+        if not any(hunk[i][:1] in "+-" for i in keep if 0 < i < len(hunk)):
+            raise HTTPException(400, "select at least one changed (+/-) line")
+        hunk = pick_lines(hunk, keep, reverse)
+    patch = "\n".join(head + hunk) + "\n"
+    args = ["apply", "--recount", "--whitespace=nowarn"]
+    if action == "stage_hunk":
+        args.append("--cached")
+    elif action == "unstage_hunk":
+        args += ["--cached", "--reverse"]
+    else:
+        args.append("--reverse")       # discard: undo the change in the working tree
+    res = run_git(args + ["-"], cwd, stdin=patch)
+    res["command"] = f"git {' '.join(args)}  ({'line selection of ' if lines is not None else ''}hunk {idx + 1} of {f})"
+    return res
+
+
+# ---- Conflict resolver --------------------------------------------------------------
+class CFileReq(BaseModel):
+    path: str
+    file: str
+
+
+def inside(cwd, rel):
+    root = Path(cwd)
+    f = (root / (rel or "")).resolve()
+    if not rel or not f.is_relative_to(root) or ".git" in Path(rel).parts:
+        raise HTTPException(400, "file is outside the repo")
+    return f
+
+
+def parse_conflicts(text):
+    """Split a file with <<<<<<< / ||||||| / ======= / >>>>>>> markers into parts."""
+    parts, cur, blk, mode = [], [], None, None
+    for line in text.splitlines(True):
+        s = line.rstrip("\r\n")
+        if mode is None and s.startswith("<<<<<<<"):
+            if cur:
+                parts.append({"t": "text", "text": "".join(cur)})
+            cur, blk, mode = [], {"t": "conflict", "ours": "", "base": None, "theirs": "",
+                                  "ours_label": s[7:].strip(), "theirs_label": ""}, "ours"
+        elif mode == "ours" and s.startswith("|||||||"):
+            blk["base"], mode = "", "base"
+        elif mode in ("ours", "base") and s.startswith("=======") and s.strip("=") == "":
+            mode = "theirs"
+        elif mode == "theirs" and s.startswith(">>>>>>>"):
+            blk["theirs_label"] = s[7:].strip()
+            parts.append(blk)
+            blk, mode = None, None
+        elif mode:
+            blk[mode] += line
+        else:
+            cur.append(line)
+    if mode:  # unterminated marker: treat the rest as plain text
+        return [{"t": "text", "text": text}]
+    if cur:
+        parts.append({"t": "text", "text": "".join(cur)})
+    return parts
+
+
+@app.post("/api/conflict_file")
+def conflict_file(r: CFileReq):
+    cwd = repo_dir(r.path)
+    f = inside(cwd, r.file)
+    st = repo_state(cwd)
+    if not f.is_file():
+        return {"kind": "missing", "state": st}
+    data = f.read_bytes()
+    if b"\0" in data[:8000] or len(data) > MAX_DIFF:
+        return {"kind": "binary", "state": st}
+    text = data.decode("utf-8", "replace")
+    return {"kind": "text", "parts": parse_conflicts(text), "base": hashlib.sha1(data).hexdigest(), "state": st}
+
+
+class Resolve(BaseModel):
+    path: str
+    file: str
+    content: str
+    base: str
+
+
+@app.post("/api/resolve")
+def resolve(r: Resolve):
+    """Write the resolved text and stage it (marks the conflict as resolved)."""
+    cwd = repo_dir(r.path)
+    f = inside(cwd, r.file)
+    cur = f.read_bytes() if f.is_file() else b""
+    if hashlib.sha1(cur).hexdigest() != r.base:
+        raise HTTPException(409, "the file changed on disk since you opened it - reopen it")
+    f.write_bytes(r.content.encode("utf-8"))
+    return run_git(["add", "--", r.file], cwd)
 
 
 GH = re.compile(r"^(?:(?:https?://)?(?:www\.)?github\.com[/:]|git@github\.com:)?([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/tree/([^/?#]+))?(?:[/?#].*)?$")
@@ -138,18 +503,35 @@ class Remote(BaseModel):
     token: str = ""
 
 
-def gh(path, token):
-    h = {"User-Agent": "loom", "Accept": "application/vnd.github+json"}
+def gh(path, token, method="GET", body=None):
+    h = {"User-Agent": "loom", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     if token:
         h["Authorization"] = "Bearer " + token
+    data = None
+    if body is not None:
+        data, h["Content-Type"] = json.dumps(body).encode(), "application/json"
     try:
-        req = urllib.request.Request("https://api.github.com" + path, headers=h)
+        req = urllib.request.Request("https://api.github.com" + path, headers=h, data=data, method=method)
         with urllib.request.urlopen(req, timeout=20) as f:
-            return json.load(f)
+            raw = f.read()
+            return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        raise HTTPException(400, {404: "repo not found (or private - add a token)",
-                                  403: "GitHub rate limit hit - add a token",
-                                  401: "GitHub rejected the token"}.get(e.code, f"GitHub error {e.code}"))
+        msg = ""
+        try:
+            j = json.load(e)
+            msg = j.get("message", "")
+            errs = [x.get("message") or x.get("code", "") for x in j.get("errors", []) if isinstance(x, dict)]
+            if errs:
+                msg += ": " + "; ".join(e2 for e2 in errs if e2)
+        except Exception:
+            pass
+        base = {404: "not found (private repo? add a token with access to it)",
+                403: "GitHub refused (rate limit, or the token lacks permission)",
+                401: "GitHub rejected the token",
+                405: "GitHub can't do that right now",
+                409: "conflict on GitHub",
+                422: "GitHub couldn't process it"}.get(e.code, f"GitHub error {e.code}")
+        raise HTTPException(400, base + (" - " + msg if msg else ""))
     except Exception as e:
         raise HTTPException(400, f"cannot reach GitHub: {e}")
 
@@ -255,6 +637,395 @@ def remote_file(r: RFile):
         return {"kind": "big", "size": r.size}
     b = gh(f"/repos/{r.repo}/git/blobs/{r.sha}", r.token)
     return payload(r.name, base64.b64decode(b.get("content", "")))
+
+
+# ---- Sync: the "my first push was rejected" fixer ----------------------------------
+class Sync(BaseModel):
+    path: str
+    token: str = ""
+    mode: str = "rebase"     # rebase | merge
+    target: str = ""         # remote branch to push to (default: same name as the local branch)
+
+
+def okr(res):
+    return not res["exit_code"]
+
+
+def has_ref(cwd, ref):
+    return okr(run_git(["rev-parse", "--verify", "-q", ref + "^{commit}"], cwd))
+
+
+def count(cwd, rng):
+    r = run_git(["rev-list", "--count", rng], cwd)
+    return int(r["stdout"].strip() or 0) if okr(r) else 0
+
+
+def remote_default(cwd, token=""):
+    """origin's default branch (e.g. 'main'), from the local ref or by asking the remote."""
+    d = run_git(["symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], cwd)["stdout"].strip()
+    if d.startswith("origin/"):
+        return d[7:]
+    r = git_net(["ls-remote", "--symref", "origin", "HEAD"], cwd, token, 60)
+    m = re.search(r"^ref: refs/heads/(\S+)\s+HEAD", r["stdout"], re.M)
+    return m.group(1) if m else ""
+
+
+@app.post("/api/sync")
+def sync(r: Sync):
+    """Fetch, bring in GitHub's commits (rebase or merge), then push. Stops cleanly on conflicts."""
+    cwd, steps = repo_dir(r.path), []
+
+    def step(res):
+        steps.append(res)
+        return res
+
+    def done(ok, msg, **kw):
+        return {"ok": ok, "message": msg, "steps": steps, **kw}
+
+    if not okr(run_git(["rev-parse", "--verify", "-q", "HEAD"], cwd)):
+        return done(False, "Make your first commit before syncing (stage files, write a message, Commit).")
+    br = run_git(["symbolic-ref", "--short", "-q", "HEAD"], cwd)["stdout"].strip()
+    if not br:
+        return done(False, "You're not on a branch (detached HEAD). Create a branch with the + box first.")
+    if repo_state(cwd)["op"]:
+        return done(False, "A rebase or merge is still in progress. Resolve it (or abort) first.", conflict=True)
+    if not okr(run_git(["remote", "get-url", "origin"], cwd)):
+        return done(False, "There's no GitHub remote yet. Paste the repo URL in the Remote box and click Set.",
+                    fix="focus_remote")
+    target = (r.target or br).strip()
+    if not okr(run_git(["check-ref-format", "--branch", target], cwd)) or target.startswith("-"):
+        raise HTTPException(400, "invalid branch name")
+    if not okr(step(git_net(["fetch", "origin", "--prune"], cwd, r.token))):
+        return done(False, "Couldn't fetch from GitHub.")
+    base, note = None, ""
+    if has_ref(cwd, f"refs/remotes/origin/{target}"):
+        base = f"origin/{target}"
+    else:
+        d = remote_default(cwd, r.token)
+        if d and has_ref(cwd, f"refs/remotes/origin/{d}") and \
+                not okr(run_git(["merge-base", "HEAD", f"origin/{d}"], cwd)):
+            # Brand-new branch whose history has nothing in common with GitHub's: put it on top of the
+            # default branch first, otherwise GitHub can never open a pull request for it.
+            base = f"origin/{d}"
+            note = f" Your commits were placed on top of {d} first, so you can open a pull request into it."
+    if base:
+        unrelated = not okr(run_git(["merge-base", "HEAD", base], cwd))
+        if unrelated or count(cwd, f"HEAD..{base}"):
+            if r.mode == "merge":
+                res = step(run_git(["merge", "--no-edit", *(["--allow-unrelated-histories"] if unrelated else []), base], cwd))
+            else:
+                res = step(run_git(["rebase", "--autostash", base], cwd, 180))
+            if not okr(res):
+                if repo_state(cwd)["op"]:
+                    return done(False, "Conflicts while combining your work with GitHub's. Resolve each file, "
+                                       "click Continue, then Sync again to push.", conflict=True)
+                return done(False, "Couldn't combine your commits with GitHub's.")
+        if base == f"origin/{target}" and not count(cwd, f"{base}..HEAD"):
+            return done(True, f"Up to date with origin/{target}. Nothing to push.")
+    if not okr(step(git_net(["push", "-u", "origin", f"HEAD:refs/heads/{target}"], cwd, r.token))):
+        return done(False, "The push failed. See the step output.")
+    return done(True, f"Synced and pushed to origin/{target}." + note)
+
+
+# ---- Branch health ---------------------------------------------------------------
+class BInfo(BaseModel):
+    path: str
+    stale_days: int = 30
+
+
+def default_branch(cwd):
+    """Best local guess (no network): origin/HEAD if known, else main/master, else the current branch."""
+    d = run_git(["symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], cwd)["stdout"].strip()
+    d = d[7:] if d.startswith("origin/") else ""
+    for c in filter(None, (d, "main", "master")):
+        if has_ref(cwd, "refs/heads/" + c) or has_ref(cwd, "refs/remotes/origin/" + c):
+            return c
+    return run_git(["symbolic-ref", "--short", "-q", "HEAD"], cwd)["stdout"].strip()
+
+
+@app.post("/api/branches_info")
+def branches_info(r: BInfo):
+    cwd = repo_dir(r.path)
+    fmt = "%(refname:short)%1f%(upstream:short)%1f%(upstream:track)%1f%(committerdate:unix)%1f%(committerdate:relative)%1f%(contents:subject)%1f%(HEAD)"
+    res = run_git(["for-each-ref", "--sort=-committerdate", "--format=" + fmt, "refs/heads"], cwd)
+    if res["exit_code"]:
+        raise HTTPException(400, res["stderr"].strip() or "not a git repo")
+    dflt = default_branch(cwd)
+    merged = set()
+    for ref in (dflt, "origin/" + dflt):
+        if dflt and has_ref(cwd, ref):
+            m = run_git(["branch", "--merged", ref, "--format=%(refname:short)"], cwd)
+            merged |= set(m["stdout"].split())
+    now, out = time.time(), []
+    for line in filter(None, res["stdout"].split("\n")):
+        n, up, track, ts, rel, subj, head = (line.split("\x1f") + [""] * 7)[:7]
+        a = re.search(r"ahead (\d+)", track)
+        b = re.search(r"behind (\d+)", track)
+        age = (now - int(ts or 0)) / 86400
+        out.append({"name": n, "upstream": up, "gone": "gone" in track, "ahead": int(a.group(1)) if a else 0,
+                    "behind": int(b.group(1)) if b else 0, "when": rel, "subject": subj, "current": head == "*",
+                    "merged": n in merged and n != dflt, "stale": age > r.stale_days, "default": n == dflt})
+    rem = run_git(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin"], cwd)["stdout"].split()
+    return {"default": dflt, "branches": out,
+            "remote": [x[7:] for x in rem if x.startswith("origin/") and x != "origin/HEAD"]}
+
+
+# ---- Workspace: many repos at a glance -------------------------------------------
+class Paths(BaseModel):
+    paths: list[str]
+
+
+def quick_status(p):
+    out = {"path": p, "name": Path(p).name or p, "state": "missing"}
+    d = Path(p).expanduser()
+    if not d.is_dir():
+        return out
+    cwd = str(d.resolve())
+    s = run_git(["status", "--porcelain=v1", "-b"], cwd, 20)
+    if s["exit_code"]:
+        out["state"] = "notrepo"
+        return out
+    lines = s["stdout"].split("\n")
+    h = lines[0] if lines else ""
+    m = re.match(r"^## (?:No commits yet on |Initial commit on )?(\S+?)(?:\.\.\.(\S+))?(?: \[(.+)\])?$", h)
+    files = [x for x in lines[1:] if x]
+    conflicts = [x for x in files if x[:2] in ("DD", "AU", "UD", "UA", "DU", "AA", "UU")]
+    track = (m.group(3) if m else "") or ""
+    lg = run_git(["log", "-1", "--format=%ct%x1f%cr%x1f%s"], cwd, 20)["stdout"].strip().split("\x1f")
+    st = repo_state(cwd)
+    out.update(branch=m.group(1) if m else "?", upstream=(m.group(2) if m else None) or "",
+               ahead=int((re.search(r"ahead (\d+)", track) or [0, 0])[1]),
+               behind=int((re.search(r"behind (\d+)", track) or [0, 0])[1]),
+               changed=len(files), conflicts=len(conflicts), op=st["op"],
+               last_ts=int(lg[0]) if lg and lg[0].isdigit() else 0, last=lg[1] if len(lg) > 1 else "",
+               subject=lg[2] if len(lg) > 2 else "")
+    out["state"] = "conflict" if (conflicts or st["op"]) else "dirty" if files else "clean"
+    return out
+
+
+@app.post("/api/repos_status")
+def repos_status(r: Paths):
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        return {"repos": list(ex.map(quick_status, r.paths[:100]))}
+
+
+# ---- Interactive rebase -----------------------------------------------------------
+class Plan(BaseModel):
+    path: str
+    base: str = ""     # a branch/commit; empty = upstream, else the default branch
+    count: int = 0     # or: the last N commits
+
+
+@app.post("/api/rebase_plan")
+def rebase_plan(r: Plan):
+    cwd = repo_dir(r.path)
+    if repo_state(cwd)["op"]:
+        raise HTTPException(400, "finish the rebase or merge in progress first")
+    total = count(cwd, "HEAD")
+    if not total:
+        raise HTTPException(400, "no commits yet")
+    root, label = False, ""
+    if r.count > 0:
+        if r.count >= total:
+            root, base, label = True, "", "the very first commit (all %d commits)" % total
+        else:
+            base, label = f"HEAD~{r.count}", f"the last {r.count} commits"
+    else:
+        base = (r.base or "").strip()
+        if not base:
+            up = run_git(["rev-parse", "--abbrev-ref", "-q", "@{u}"], cwd)
+            base = up["stdout"].strip() if okr(up) else default_branch(cwd)
+        if base.startswith("-") or not has_ref(cwd, base):
+            raise HTTPException(400, f"unknown branch or commit: {base}")
+        label = base
+    sha = "" if root else run_git(["rev-parse", base], cwd)["stdout"].strip()
+    rng = "HEAD" if root else f"{sha}..HEAD"
+    lg = run_git(["log", "--reverse", "--format=%H%x1f%s%x1f%an%x1f%ar%x1f%P", rng], cwd)
+    cs = []
+    for line in filter(None, lg["stdout"].split("\n")):
+        h, s, a, t, p = (line.split("\x1f") + [""] * 5)[:5]
+        cs.append({"h": h, "s": s, "a": a, "t": t, "merge": len(p.split()) > 1})
+    unpushed = set(run_git(["rev-list", rng, "--not", "--remotes"], cwd)["stdout"].split())
+    for c in cs:
+        c["pushed"] = c["h"] not in unpushed
+    return {"base": sha, "root": root, "label": label, "commits": cs}
+
+
+class RItem(BaseModel):
+    h: str
+    action: str        # pick | reword | squash | fixup | drop
+    msg: str = ""
+
+
+class RebaseRun(BaseModel):
+    path: str
+    base: str = ""
+    root: bool = False
+    items: list[RItem]
+
+
+@app.post("/api/rebase_run")
+def rebase_run(r: RebaseRun):
+    cwd = repo_dir(r.path)
+    if repo_state(cwd)["op"]:
+        raise HTTPException(400, "finish the rebase or merge in progress first")
+    if not r.root and not re.fullmatch(r"[0-9a-f]{40}", r.base or ""):
+        raise HTTPException(400, "invalid base")
+    rng = "HEAD" if r.root else f"{r.base}..HEAD"
+    have = set(run_git(["rev-list", rng], cwd)["stdout"].split())
+    if have != {i.h for i in r.items} or len(r.items) != len(have):
+        raise HTTPException(409, "the branch changed since the plan was loaded - reload it")
+    kept = [i for i in r.items if i.action != "drop"]
+    if not kept:
+        raise HTTPException(400, "you dropped every commit; keep at least one (or use reset)")
+    if kept[0].action in ("squash", "fixup"):
+        raise HTTPException(400, "the first commit can't be squashed or fixed up into nothing above it")
+    gd = git_path(cwd, "loom")
+    gd.mkdir(parents=True, exist_ok=True)
+    todo = []
+    for n, i in enumerate(r.items):
+        if i.action not in ("pick", "reword", "squash", "fixup", "drop"):
+            raise HTTPException(400, "unknown action " + i.action)
+        if i.action == "reword":
+            if not i.msg.strip():
+                raise HTTPException(400, "a reworded commit needs a message")
+            mf = gd / f"msg-{n}.txt"
+            mf.write_text(i.msg.strip() + "\n", encoding="utf-8")
+            todo += [f"pick {i.h}", "exec git commit --amend --allow-empty --no-verify -F " + shlex.quote(mf.as_posix())]
+        else:
+            todo.append(f"{i.action} {i.h}")
+    tf, sf = gd / "todo", gd / "seq.py"
+    tf.write_text("\n".join(todo) + "\n", encoding="utf-8")
+    sf.write_text(f"import shutil, sys\nshutil.copyfile({str(tf)!r}, sys.argv[1])\n", encoding="utf-8")
+    env = {"GIT_SEQUENCE_EDITOR": f'"{Path(sys.executable).as_posix()}" "{sf.as_posix()}"'}
+    res = run_git(["rebase", "-i", "--autostash", *(["--root"] if r.root else [r.base])], cwd, 300, env)
+    res["todo"] = todo
+    return res
+
+
+# ---- GitHub pull requests --------------------------------------------------------
+class GhReq(BaseModel):
+    path: str
+    token: str = ""
+
+
+def origin_repo(cwd):
+    u = run_git(["remote", "get-url", "origin"], cwd)
+    m = GH.match(u["stdout"].strip()) if okr(u) else None
+    if not m or "github.com" not in u["stdout"]:
+        raise HTTPException(400, "origin is not a GitHub repo - set the Remote first")
+    return f"{m.group(1)}/{m.group(2)}"
+
+
+def pr_json(p):
+    return {"number": p["number"], "title": p["title"], "head": p["head"]["ref"], "base": p["base"]["ref"],
+            "user": (p.get("user") or {}).get("login", ""), "draft": p.get("draft", False), "url": p["html_url"],
+            "same_repo": ((p["head"].get("repo") or {}).get("full_name") == p["base"]["repo"]["full_name"]),
+            "updated": p.get("updated_at", "")}
+
+
+@app.post("/api/gh/info")
+def gh_info(r: GhReq):
+    cwd = repo_dir(r.path)
+    repo = origin_repo(cwd)
+    info = gh(f"/repos/{repo}", r.token)
+    br = run_git(["symbolic-ref", "--short", "-q", "HEAD"], cwd)["stdout"].strip()
+    pulls = [pr_json(p) for p in gh(f"/repos/{repo}/pulls?state=open&per_page=50", r.token)]
+    rem = run_git(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin"], cwd)["stdout"].split()
+    return {"repo": repo, "url": info["html_url"], "default": info["default_branch"], "branch": br,
+            "can_push": (info.get("permissions") or {}).get("push"), "private": info.get("private"),
+            "pulls": pulls, "remote_branches": [x[7:] for x in rem if x.startswith("origin/") and x != "origin/HEAD"]}
+
+
+class PRPreview(BaseModel):
+    path: str
+    base: str
+    head: str = ""
+
+
+@app.post("/api/gh/pr_preview")
+def pr_preview(r: PRPreview):
+    """What would this PR contain? Uses the local copy of origin (Fetch to refresh)."""
+    cwd = repo_dir(r.path)
+    base, head = need(r.base, "base"), (r.head or "HEAD").strip()
+    rb = f"origin/{base}"
+    if not has_ref(cwd, rb):
+        raise HTTPException(400, f"origin/{base} isn't known locally - Fetch first")
+    lh = head if head == "HEAD" else (head if has_ref(cwd, "refs/heads/" + head) else "origin/" + head)
+    if not has_ref(cwd, lh):
+        raise HTTPException(400, f"unknown branch {head}")
+    related = okr(run_git(["merge-base", rb, lh], cwd))
+    lg = run_git(["log", "--format=%h%x1f%s%x1f%an", f"{rb}..{lh}"], cwd)["stdout"]
+    stat = run_git(["diff", "--stat", "--no-color", f"{rb}...{lh}"], cwd)["stdout"] if related else ""
+    name = head if head != "HEAD" else run_git(["symbolic-ref", "--short", "-q", "HEAD"], cwd)["stdout"].strip()
+    pushed = has_ref(cwd, f"refs/remotes/origin/{name}")
+    unpushed = count(cwd, f"origin/{name}..{lh}") if pushed else count(cwd, f"{rb}..{lh}")
+    behind = count(cwd, f"{lh}..{rb}") if related else 0
+    return {"head": name, "related": related, "pushed": pushed, "unpushed": unpushed, "behind": behind,
+            "commits": [dict(zip("hsa", x.split("\x1f"))) for x in lg.split("\n") if x], "stat": stat}
+
+
+class PRCreate(BaseModel):
+    path: str
+    token: str = ""
+    title: str
+    body: str = ""
+    base: str
+    head: str
+    draft: bool = False
+
+
+@app.post("/api/gh/pr_create")
+def pr_create(r: PRCreate):
+    repo = origin_repo(repo_dir(r.path))
+    if not r.token:
+        raise HTTPException(400, "creating a pull request needs a GitHub token (Pull requests: Read and write)")
+    p = gh(f"/repos/{repo}/pulls", r.token, "POST", {"title": need(r.title, "title"), "body": r.body,
+                                                       "base": need(r.base, "base"), "head": need(r.head, "head"),
+                                                       "draft": r.draft})
+    return pr_json(p)
+
+
+class PRMerge(BaseModel):
+    path: str
+    token: str = ""
+    number: int
+    method: str = "merge"          # merge | squash | rebase
+    delete_branch: bool = False
+
+
+@app.post("/api/gh/pr_merge")
+def pr_merge(r: PRMerge):
+    repo = origin_repo(repo_dir(r.path))
+    if r.method not in ("merge", "squash", "rebase"):
+        raise HTTPException(400, "method must be merge, squash or rebase")
+    p = gh(f"/repos/{repo}/pulls/{r.number}", r.token)
+    if p.get("mergeable") is False:
+        raise HTTPException(400, "GitHub says this PR has conflicts with its base. Pull the base into the branch "
+                                 "(Sync tab: Rebase onto / Merge in), resolve, push, then try again.")
+    res = gh(f"/repos/{repo}/pulls/{r.number}/merge", r.token, "PUT", {"merge_method": r.method})
+    deleted = False
+    if r.delete_branch and res.get("merged") and pr_json(p)["same_repo"]:
+        try:
+            gh(f"/repos/{repo}/git/refs/heads/{quote(p['head']['ref'], safe='')}", r.token, "DELETE")
+            deleted = True
+        except HTTPException:
+            pass
+    return {"merged": bool(res.get("merged")), "message": res.get("message", ""), "sha": res.get("sha", ""),
+            "deleted": deleted}
+
+
+class PRClose(BaseModel):
+    path: str
+    token: str = ""
+    number: int
+
+
+@app.post("/api/gh/pr_close")
+def pr_close(r: PRClose):
+    repo = origin_repo(repo_dir(r.path))
+    return pr_json(gh(f"/repos/{repo}/pulls/{r.number}", r.token, "PATCH", {"state": "closed"}))
 
 
 # ---- Compare: this repo vs another folder / file ---------------------------
@@ -550,6 +1321,15 @@ IN THE PAGE
   Repo tree     paste a folder path -> Open (Tree tab), or paste / drag a
                 GitHub link (https://github.com/owner/repo) onto the page.
   Daily flow    + stage files -> write a message -> Commit -> Push.
+  Push rejected ("fetch first", "divergent branches")? Press Sync: it pulls
+                GitHub's commits under yours (rebase) and pushes. Conflicts
+                open a resolver with Continue / Skip / Abort.
+  Partial stage click a file, then Stage hunk, or click lines to stage them.
+  Pull requests push a branch, then the Pull requests tab: preview, create,
+                merge (merge / squash / rebase) and close PRs.
+  Rebase tab    reorder, reword, squash, fixup or drop recent commits.
+  Workspace     every repo you open joins the left rail; the Workspace tab
+                shows them all with Fetch all / Pull all clean.
   Command bar   type any git command, e.g. git log --oneline -10
   Compare       Compare tab: pick another folder (or file) to see what differs,
                 then merge hunks, join, replace or copy into the repo. The other
@@ -561,7 +1341,8 @@ IN THE PAGE
 
 PUSH OVER HTTPS
   1. GitHub > Settings > Developer settings > Personal access tokens.
-     Create a fine-grained token with Contents: Read and write.
+     Create a fine-grained token with Contents: Read and write
+     (and Pull requests: Read and write for PRs).
   2. In Loom's Remote box paste https://github.com/you/repo.git -> Set.
   3. Paste the token in the token box -> Push.
   The token is sent to git for that one push only. It is never written to

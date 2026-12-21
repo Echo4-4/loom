@@ -150,6 +150,99 @@ footer{transition:background 1s}footer.sync{background:color-mix(in srgb,#39ff88
 #fbl .it.git small{color:var(--ac)}#fbl .msg{margin:40px auto;color:var(--dim);text-align:center;line-height:1.7}
 #fb input[type=checkbox]{width:auto}.fbf label{display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12px;color:var(--dim);white-space:nowrap}
 .hr form .pick,.cmp .pick{flex:none}
+
+/* ---- workspace rail ---- */
+main{grid-template-columns:56px 250px 1fr 380px}
+#rail{display:flex;flex-direction:column;gap:8px;align-items:center;padding:10px 0;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;overflow-y:auto;overflow-x:hidden;min-height:0}
+.rp{position:relative;width:38px;height:38px;flex:none;border-radius:11px;border:1px solid var(--line);background:#0005;color:var(--tx);font:600 12px var(--mono);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s ease-out,border-color .15s ease-out}
+.rp:hover{transform:translateY(-1px);border-color:var(--dim)}.rp.on{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 25%,transparent)}
+.rp i{position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:var(--sd,#6b7280);transition:background .3s}
+.rp i.pulse{animation:dp .6s}@keyframes dp{50%{transform:scale(1.5)}}
+.rp.s-missing,.rp.s-notrepo{opacity:.55;text-decoration:line-through}
+.s-clean{--sd:#22c55e}.s-dirty{--sd:#f5c542}.s-conflict{--sd:var(--dg)}.s-missing,.s-notrepo{--sd:#6b7280}
+.rp.err{outline:1px solid var(--dg)}
+.rsep{width:26px;height:1px;background:var(--line);flex:none}
+#rmenu{position:fixed;z-index:16;min-width:180px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 12px 30px #000a}#rmenu[hidden]{display:none}
+#rmenu div{padding:6px 10px;border-radius:7px;cursor:pointer;font:13px var(--mono)}#rmenu div:hover{background:#ffffff12;color:var(--ac)}
+.tabs{flex-wrap:wrap;align-items:center}.tsep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.tabs button.warn{color:var(--dg)}
+
+/* ---- operation banner, hints, toasts ---- */
+#opbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--dg) 45%,var(--line));background:color-mix(in srgb,var(--dg) 9%,transparent);font:12.5px var(--mono)}
+#opbar[hidden]{display:none}#opbar .sp{flex:1}#opbar small{color:var(--dim);font-family:Inter,system-ui,sans-serif}
+#opbar .btn,.box .btn,.pane .btn{padding:3px 12px;font-size:12px}
+.hint{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--ac2) 8%,transparent);border:1px solid color-mix(in srgb,var(--ac2) 30%,var(--line));font:12.5px/1.5 Inter,system-ui,sans-serif;white-space:normal}
+.hint b{display:block;color:var(--ac2);margin-bottom:2px}.hint .btns{margin-top:6px}
+#toasts{position:fixed;right:18px;bottom:40px;z-index:30;display:flex;flex-direction:column;gap:8px;max-width:440px}
+.toast{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--ac);box-shadow:0 12px 30px #000a;font:13px/1.45 Inter,system-ui,sans-serif;animation:tin .2s ease-out}
+.toast span{flex:1;min-width:200px}.toast.bad{border-left-color:var(--dg)}.toast .btn{padding:3px 10px;font-size:12px}
+.toast a{color:var(--ac2)}@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+
+/* ---- tab panes ---- */
+.pane{white-space:normal;font:13px/1.55 Inter,system-ui,sans-serif}
+.pane h4{margin:0 0 6px;font-size:13px;color:var(--ac)}.pane p{margin:4px 0;color:var(--dim)}
+.pane a{color:var(--ac2)}.pane a.btn{text-decoration:none;color:var(--tx)}
+.pane code,.pane pre{font:12px var(--mono)}.pane pre{white-space:pre;overflow:auto;background:#0004;border-radius:8px;padding:8px;margin:6px 0}
+.pane select{font:12.5px var(--mono)}.pane label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;margin-right:12px}.pane input[type=checkbox],.pane input[type=radio]{width:auto}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px;background:#0003}
+.box.okb{border-color:color-mix(in srgb,var(--ac) 50%,var(--line))}.box.warnb{border-color:color-mix(in srgb,#f5c542 50%,var(--line))}
+.box .row{align-items:center;flex-wrap:wrap;margin-top:8px}
+.pill{display:inline-block;font:11px var(--mono);padding:1px 7px;border-radius:999px;background:#ffffff12;color:var(--dim);margin-left:6px;white-space:nowrap}
+.pill.g{color:#22c55e}.pill.y{color:#f5c542}.pill.r{color:var(--dg)}.pill.b{color:var(--ac2)}
+.lst{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#0002}
+.li .fn{flex:1;min-width:120px}.li small{color:var(--dim)}.li.on{border-color:var(--ac)}
+
+/* ---- hunk staging ---- */
+.dtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.dtop b{font:600 13px var(--mono)}.dtop small{color:var(--dim)}.dtop .sp{flex:1}
+.dh{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
+.dhh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 8px;background:#0004;font:12px var(--mono)}.dhh code{color:var(--ac2)}.dhh .sp{flex:1}
+.dl{display:flex;font:12.5px/1.5 var(--mono);white-space:pre}.dl span{padding-right:12px}
+.dl i{font-style:normal;color:var(--dim);width:4.5ch;flex:none;text-align:right;padding-right:8px;user-select:none;opacity:.7}
+.dl.add{background:color-mix(in srgb,var(--ac) 10%,transparent)}.dl.add span{color:var(--ac)}
+.dl.del{background:color-mix(in srgb,var(--dg) 10%,transparent)}.dl.del span{color:var(--dg)}
+.dl[data-l]{cursor:pointer}.dl[data-l]:hover{filter:brightness(1.4)}
+.dl.sel{box-shadow:inset 3px 0 0 var(--ac2);background:color-mix(in srgb,var(--ac2) 18%,transparent)}
+.dh.fl-ok{animation:flok .5s}.dh.fl-bad{animation:flbad .6s}
+@keyframes flok{30%{background:color-mix(in srgb,var(--ac) 25%,transparent)}}@keyframes flbad{30%{background:color-mix(in srgb,var(--dg) 30%,transparent)}}
+
+/* ---- conflicts ---- */
+.cb{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
+.cbh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:#0004}.cbh .sp{flex:1}
+.cbh button{font:12px var(--mono);color:var(--tx);background:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}.cbh button.on{background:var(--ac);color:#041;border-color:transparent;font-weight:600}
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.sides>div{min-width:0;border-top:1px solid var(--line)}.sides>div+div{border-left:1px solid var(--line)}
+.sides .lb{font:11px Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--dim);padding:4px 10px}.sides .lb b{color:var(--tx)}
+.sides pre{margin:0;border-radius:0;max-height:260px}
+.sides .o pre{background:color-mix(in srgb,var(--ac2) 8%,transparent)}.sides .t pre{background:color-mix(in srgb,#f5c542 8%,transparent)}
+.cb textarea{border:0;border-top:1px solid var(--line);border-radius:0;min-height:70px;resize:vertical;background:#0005}
+.cb.done{border-color:color-mix(in srgb,var(--ac) 60%,var(--line))}
+
+/* ---- interactive rebase ---- */
+.rr{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin:4px 0;background:#0003;transition:opacity .15s}
+.rr .hd{cursor:grab;color:var(--dim);user-select:none}.rr.drag{opacity:.35}.rr.over{border-color:var(--ac)}
+.rr select{width:96px}.rr .fn{flex:1;min-width:0}.rr input{flex:1}.rr.drop .fn{text-decoration:line-through;opacity:.5}
+.rr.squash,.rr.fixup{margin-left:22px}.rr small{color:var(--dim);white-space:nowrap}
+.rr .mini{width:24px}
+
+/* ---- branches & workspace ---- */
+.bt{width:100%;border-collapse:collapse;font:12.5px var(--mono)}.bt td,.bt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.bt th{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}.bt td small{color:var(--dim)}
+.bt tr:hover td{background:#ffffff06}.bt .act{white-space:nowrap;text-align:right}
+.wsum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.wsum .sp{flex:1}
+.wsum button.on{border-color:var(--ac);color:var(--ac)}
+.wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.wc{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0003;cursor:pointer;transition:transform .15s ease-out,box-shadow .15s ease-out,border-color .15s;animation:in .3s backwards}
+.wc:hover{transform:translateY(-1px);box-shadow:0 8px 20px #0006;border-color:var(--dim)}.wc:active{transform:translateY(0)}
+.wc.on{border-color:var(--ac)}.wc b{font:600 14px var(--mono)}.wc .meta{font:12px var(--mono);color:var(--dim);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wc input{position:absolute;right:10px;top:10px;width:auto}.wc .sd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sd);margin-right:6px}
+.wc.busy::after{content:"";position:absolute;left:10px;right:10px;bottom:4px;height:2px;background:linear-gradient(90deg,transparent,var(--ac),transparent);background-size:50% 100%;animation:ind 1s linear infinite}@keyframes ind{from{background-position:-50% 0}to{background-position:150% 0}}
+.empty{max-width:440px;margin:40px auto;text-align:center}.empty .btns{justify-content:center;margin:12px 0}
+footer .chip{cursor:pointer;color:var(--ac2)}footer .chip:hover{text-decoration:underline}footer .chip.r{color:var(--dg)}
+[data-mode=light] .box,[data-mode=light] .li,[data-mode=light] .rr,[data-mode=light] .wc{background:#fff}
+[data-mode=light] .dhh,[data-mode=light] .cbh{background:#1d24330a}[data-mode=light] .pane pre{background:#1d24330a}
+[data-mode=light] [data-a=sync]{--k:#0d9488}
+@media(max-width:1000px){#rail{flex-direction:row;overflow-x:auto;padding:6px}.rsep{width:1px;height:26px}}
 </style></head>
 <body>
 <header>
@@ -160,13 +253,15 @@ footer{transition:background 1s}footer.sync{background:color-mix(in srgb,#39ff88
 <button class="btn ghost" id="mode" title="Light / dark">☀</button><button class="btn" id="helpb" style="--k:#6366f1">? Help</button></div>
 </header>
 <main>
+<nav id="rail" aria-label="Repositories"></nav>
 <aside class="panel">
 <h3><i class="dot"></i>Branches</h3><div id="branches"></div>
 <form class="row" id="nbf"><input id="nb" placeholder="new-branch"><button class="btn">+</button></form>
 <h3><i class="dot" style="--c:var(--ac2)"></i>Files</h3><div id="files"></div>
 </aside>
 <section class="panel">
-<div class="tabs"><button data-t="diff" class="on">Diff</button><button data-t="graph">Graph</button><button data-t="tree">Tree</button><button data-t="reflog">Reflog</button><button data-t="compare">Compare</button><button class="btn ghost" id="cpt" style="margin-left:auto">Copy tree</button></div>
+<div class="tabs"><button data-t="diff" class="on">Diff</button><button data-t="graph">Graph</button><button data-t="tree">Tree</button><button data-t="reflog">Reflog</button><button data-t="compare">Compare</button><span class="tsep"></span><button data-t="sync">Sync</button><button data-t="pr">Pull requests</button><button data-t="branches">Branches</button><button data-t="rebase">Rebase</button><button data-t="conflicts" id="tconf" class="warn" hidden>Conflicts</button><button data-t="workspace">Workspace</button><button class="btn ghost" id="cpt" style="margin-left:auto">Copy tree</button></div>
+<div id="opbar" hidden></div>
 <pre id="view">Paste a folder path above to open a local repo, or a GitHub link
 (or drag one onto this page) to see it as a tree.
 
@@ -178,12 +273,13 @@ Press ? for help.</pre>
 <div class="btns">
 <button class="btn" data-a="init">Init</button><button class="btn" data-a="add_all">Add all</button>
 <button class="btn pri" data-a="commit">Commit</button><button class="btn" data-a="fetch">Fetch</button>
-<button class="btn" data-a="pull">Pull</button><button class="btn pri" data-a="push">Push</button>
+<button class="btn" data-a="pull" title="git pull --rebase --autostash">Pull</button><button class="btn pri" data-a="push">Push</button>
+<button class="btn pri" data-a="sync" title="Fetch, put GitHub's new commits under yours, then push. Fixes 'rejected (fetch first)'.">⇅ Sync</button>
 <button class="btn" data-a="stash">Stash</button><button class="btn" data-a="stash_pop">Pop</button>
 </div>
 <h3><i class="dot" style="--c:var(--ac2)"></i>Remote · HTTPS</h3>
 <form class="row" id="rmf"><input id="rurl" placeholder="https://github.com/you/repo.git"><button class="btn" style="--k:#0d9488">Set</button></form>
-<div class="row"><input id="tok" type="password" placeholder="GitHub token (never saved)" autocomplete="off"><button class="btn pri" id="pt" style="--k:#ea580c">Push</button></div>
+<input id="tok" type="password" placeholder="GitHub token (memory only, never saved)" autocomplete="off" title="Used for Fetch, Pull, Push, Sync and pull requests. Kept in this tab's memory only.">
 <h3 class="fh"><span><i class="dot" style="--c:#f5c542"></i>Command feed</span><button class="btn ghost" id="fclr" title="Remove all unpinned cards">Clear</button></h3>
 <div id="feed"></div>
 <form id="cmdf"><input id="cmd" placeholder="git log --oneline -10"></form>
@@ -200,10 +296,22 @@ Press ? for help.</pre>
 <h4>See a repo as a tree</h4>
 <p>Opening a local folder shows its files in the <b>Tree</b> tab. To map a GitHub repo, paste its link in the top box or drag the link onto the page. For private repos or rate-limit errors, put a token in the token box first. <b>Copy tree</b> copies a text version.</p>
 <h4>Push over HTTPS</h4>
-<ol><li>On GitHub: Settings → Developer settings → Personal access tokens. Create a fine-grained token with <i>Contents: Read and write</i> for your repo.</li><li>Paste <code>https://github.com/you/repo.git</code> in the Remote box and click <b>Set</b>.</li><li>Paste the token in the token box and click the orange <b>Push</b>. The first push sets the upstream branch for you.</li></ol>
-<p>The token stays in this page's memory and is passed to git for that one push. It is not saved in <code>.git/config</code> (needs git 2.31+). To avoid pasting it, run <code>git config --global credential.helper store</code> in a terminal, push once there, then use the normal <b>Push</b> button.</p>
+<ol><li>On GitHub: Settings → Developer settings → Personal access tokens. Create a fine-grained token with <i>Contents: Read and write</i> for your repo.</li><li>Paste <code>https://github.com/you/repo.git</code> in the Remote box and click <b>Set</b>.</li><li>Paste the token in the token box and click <b>Push</b> or <b>⇅ Sync</b>. The first push sets the upstream branch for you.</li></ol>
+<p>The token stays in this page's memory and is passed to git only for each network command (and to GitHub for pull requests). It is not saved in <code>.git/config</code> (needs git 2.31+). To avoid pasting it, run <code>git config --global credential.helper store</code> in a terminal, push once there, then use the normal <b>Push</b> button.</p>
+<h4>Push rejected? Press ⇅ Sync</h4>
+<p>If you created the repo on GitHub with a README and then push your project, git says <code>rejected (fetch first)</code>. <b>⇅ Sync</b> fetches GitHub's commits, puts yours on top (rebase) and pushes. When a command fails, its card in the feed explains why and offers a fix button.</p>
+<h4>Conflicts</h4>
+<p>If both sides changed the same lines, a red banner appears. Open <b>Conflicts</b>, pick a side (or both, or type the result) for each block, <b>Save</b>, then <b>Continue</b>. <b>Abort</b> puts everything back. During a rebase, “ours” is the branch you're rebasing onto and “theirs” is your own commit; Loom labels them in plain words.</p>
+<h4>Pull requests</h4>
+<p>Push a branch, then click <b>⇄ Open pull request</b> in the footer or open the <b>Pull requests</b> tab. You can preview, create, merge (merge, squash or rebase) and close PRs. The token needs <i>Pull requests: Read and write</i>.</p>
+<h4>Staging parts of a file</h4>
+<p>Click a changed file. Each hunk has <b>Stage hunk</b> (or <b>Unstage</b>) and <b>Discard</b>. Click single <code>+</code>/<code>−</code> lines to select them and stage just those lines.</p>
+<h4>Tidy history</h4>
+<p>The <b>Rebase</b> tab rewrites recent commits: drag to reorder, and reword, squash, fixup or drop each one. The <b>Branches</b> tab shows merged, stale and deleted-on-GitHub branches and can clean them up.</p>
+<h4>Many repos</h4>
+<p>Every repo you open joins the rail on the left. Click to switch (Loom remembers your tab and message draft), right-click for more, or press ⌂ for the <b>Workspace</b> overview with Fetch all and Pull all clean.</p>
 <h4>Buttons</h4>
-<p><b>Fetch</b> checks the remote. <b>Pull</b> brings changes in. <b>Stash</b> shelves your edits and <b>Pop</b> brings them back. <b>Init</b> makes a new repo. Click a branch to switch, or type a name and <code>+</code> to create one. The bottom box runs any git command.</p>
+<p><b>Fetch</b> checks the remote. <b>Pull</b> brings changes in (with rebase, stashing your edits for a moment). <b>⇅ Sync</b> pulls and pushes in one go. <b>Stash</b> shelves your edits and <b>Pop</b> brings them back. <b>Init</b> makes a new repo. Click a branch to switch, or type a name and <code>+</code> to create one. The bottom box runs any git command.</p>
 <h4>Compare folders</h4>
 <p>Open the <b>Compare</b> tab, paste another folder (or a single file) and click Compare. Loom lists files that are different, only in the other folder, or only in this repo. <b>Review &amp; merge</b> lets you pick repo, other or both for every changed block. <b>Take other</b> replaces (or copies in) the other version. <b>Join both</b> keeps both sides' lines. <b>Delete</b> removes a repo-only file. Tick several files to act on them at once. The other side is never changed, and every overwritten file is backed up to <code>~/.loom-backups</code> first.</p>
 <h4>Terminal</h4>
@@ -213,7 +321,7 @@ python loom.py --port 9000 --no-browser</pre>
 <p>Shortcuts: <code>Ctrl/Cmd+K</code> opens the command palette, which lists each action's key. <code>Esc</code> twice resets the view. <code>?</code> opens this page, <code>Esc</code> closes it. The ☀ button switches light and dark.</p>
 </div></div>
 <div id="fb" hidden><div class="fbb"><div class="fbh"><button type="button" class="btn ghost" id="fbu" title="Up one level">↑ Up</button><button type="button" class="btn ghost" id="fbhome" title="Home folder">⌂</button><input id="fbp" spellcheck="false" autocomplete="off" title="Type a path and press Enter"></div><div id="fbl"></div><div class="fbf"><label><input type="checkbox" id="fbhid">hidden</label><span class="fn" id="fbs"></span><span class="sp" style="flex:1"></span><button type="button" class="btn ghost" id="fbx">Cancel</button><button type="button" class="btn pri" id="fbok">Select</button></div></div></div>
-<div id="pal" hidden><div class="pb"><input id="pq" placeholder="Type a command…" autocomplete="off"><div id="pl"></div></div></div><div id="bowd"></div><div id="whisper"></div><div id="shuttle"></div>
+<div id="pal" hidden><div class="pb"><input id="pq" placeholder="Type a command…" autocomplete="off"><div id="pl"></div></div></div><div id="bowd"></div><div id="whisper"></div><div id="shuttle"></div><div id="toasts" aria-live="polite"></div><div id="rmenu" hidden></div>
 <script>
 const $=s=>document.querySelector(s),qs=new URLSearchParams(location.search);
 const TOKEN=qs.get("token")||sessionStorage.loomToken||"";sessionStorage.loomToken=TOKEN;
@@ -229,19 +337,29 @@ async function api(action,args={}){
   if(!r.ok){const e=await r.json().catch(()=>({}));return{command:action,stdout:"",stderr:String(e.detail||e.error||"request failed"),exit_code:1,duration:0}}
   return r.json();
 }
-async function act(action,args={}){
-  if(!path){view("Open a repo first.");return}
-  const d=document.createElement("div");d.className="card run";d.innerHTML='<div class="ch"><code>running…</code></div>';
-  $("#feed").prepend(d);keepPins();
-  const r=await api(action,args);
+const NETA=new Set(["fetch","pull","pull_rebase","pull_merge","pull_ff","push","push_force","push_https","delete_remote_branch"]);
+const tok=()=>$("#tok").value.trim();
+function runCard(){const d=document.createElement("div");d.className="card run";d.innerHTML='<div class="ch"><code>running…</code></div>';$("#feed").prepend(d);keepPins();return d}
+function fillCard(d,r,rerun){
   d.className="card "+(r.exit_code?"bad":"ok");
   d.innerHTML='<div class="ch"><i class="gl">'+(GL[(r.command.split(" ")[1]||"")]||"⌘")+'</i><b>'+(r.exit_code?"✗":"✓")+'</b><code></code><small>'+r.duration+'s</small></div><pre></pre><div class="ca"><button class="btn ghost">Copy</button><button class="btn ghost">Re-run</button><button class="btn ghost">Pin</button><button class="btn ghost">Delete</button></div>';
   d.querySelector("code").textContent="$ "+r.command;
-  typeInto(d.querySelector("pre"),(r.stdout+r.stderr).trim()||"(no output)");
+  typeInto(d.querySelector("pre"),((r.stdout||"")+(r.stderr||"")).trim()||"(no output)");
+  if(r.hint){const h=document.createElement("div");h.className="hint";
+    h.innerHTML="<b>"+esc(r.hint.title)+"</b>"+esc(r.hint.text)+(r.hint.fixes.length?'<div class="btns">'+r.hint.fixes.map(f=>'<button class="btn ghost" data-fix="'+f+'">'+esc(FIXL[f]||f)+"</button>").join("")+"</div>":"");
+    d.insertBefore(h,d.querySelector("pre"))}
   const [cp,rr,pn,dl]=d.querySelectorAll(".ca button");dl.onclick=()=>d.remove();pn.onclick=()=>{d.classList.toggle("pin");pn.textContent=d.classList.contains("pin")?"Unpin":"Pin";keepPins()};
   cp.onclick=()=>navigator.clipboard.writeText(r.command);
-  rr.onclick=()=>{d.classList.add("old");act(action,args)};
-  ambient(action,args,r);await refresh();
+  if(rerun)rr.onclick=()=>{d.classList.add("old");rerun()};else rr.remove();
+}
+function addCard(r,rerun){const d=runCard();fillCard(d,r,rerun);return d}
+async function act(action,args={}){
+  if(!path){view("Open a repo first.");return}
+  if(NETA.has(action)&&tok()&&!args.token)args={...args,token:tok()};
+  const d=runCard();
+  const r=await api(action,args);
+  fillCard(d,r,()=>act(action,args));
+  ambient(action,args,r);await refresh();return r;
 }
 function view(t){$("#view").innerHTML=esc(t).split("\n").map(l=>'<span class="'+(l[0]=="+"?"a":l[0]=="-"?"d":l.startsWith("@@")?"h":"")+'">'+l+"</span>").join("\n")}
 
@@ -252,15 +370,19 @@ function parse(t){
   st={branch:m?m[1]:h.slice(3),up:m&&m[2],ahead:n(/ahead (\d+)/),behind:n(/behind (\d+)/),
       files:L.map(l=>({x:l[0],y:l[1],name:l.slice(3)}))};
 }
-async function refresh(){
-  if(!path)return;
-  const s=await api("status");
-  if(s.exit_code){st={};render();if(!rmap)view((s.stderr.trim()||"Not a git repo")+"\n\nTip: hit Init to create one here.");return}
-  parse(s.stdout);
-  const [b,l,o]=await Promise.all([api("branches"),api("log"),api("origin")]);
+let refreshing=null;
+async function refresh(){if(refreshing)return refreshing;refreshing=refresh1().finally(()=>refreshing=null);return refreshing}
+async function refresh1(){
+  if(!path){drawRail();return}
+  const at=path,s=await api("status");if(at!==path)return;
+  if(s.exit_code){st={};render();renderOp();if(!rmap&&tab!="workspace")view((s.stderr.trim()||"Not a git repo")+"\n\nTip: hit Init to create one here.");return}
+  parse(s.stdout);addRepo(path);
+  const [b,l,o,op]=await Promise.all([api("branches"),api("log"),api("origin"),post("/api/state",{path}).catch(()=>null)]);
+  if(at!==path)return;
   if(!o.exit_code&&document.activeElement!=$("#rurl"))$("#rurl").value=o.stdout.trim();
   st.branches=b.stdout.split("\n").filter(Boolean).map(x=>({cur:x[0]=="*",name:x.slice(2)}));
-  st.log=l.stdout;render();
+  st.log=l.stdout;st.op=op;st.hasOrigin=!o.exit_code;render();renderOp();
+  if(!(path in dflt)&&(dflt[at]="",1))post("/api/branches_info",{path}).then(j=>{dflt[at]=j.default;render()}).catch(()=>{dflt[at]=""});
   if(tab=="graph"&&!rmap&&st.log!==lastLog)showGraph();lastLog=st.log;
 }
 function render(){
@@ -269,7 +391,12 @@ function render(){
     const staged=f.x!=" "&&f.x!="?",b=f.x=="?"?"U":(staged?f.x:f.y);
     return '<div draggable="true" class="it'+fx(f)+'" data-i="'+i+'"><span class="bd b'+b+'">'+b+'</span><span class="fn">'+esc(f.name)+'</span><button class="mini" data-s="'+i+'">'+(staged?"−":"+")+"</button></div>"}).join("")||'<div class="dim">working tree clean</div>';
   const c=(st.files||[]).length;
-  $("#bar").innerHTML=path?'<span>'+esc(path)+'</span><span class="b">⎇ '+esc(st.branch||"—")+'</span><span id="ah" title="Ahead of / behind upstream">↑'+(st.ahead||0)+' ↓'+(st.behind||0)+'</span><span class="s">~'+c+' changed</span><span class="sp"></span><span id="clk"></span>':"";
+  const db=dflt[path],prOk=st.branch&&db&&st.branch!=db&&st.up&&!(st.op&&st.op.op);
+  $("#bar").innerHTML=path?'<span>'+esc(path)+'</span><span class="b">⎇ '+esc(st.branch||"—")+'</span><span id="ah" title="Ahead of / behind upstream">↑'+(st.ahead||0)+' ↓'+(st.behind||0)+'</span><span class="s">~'+c+' changed</span>'
+    +(st.op&&st.op.op?'<span class="chip r" data-go="conflicts">⚠ '+esc(st.op.op)+' in progress</span>':"")
+    +(st.behind&&st.ahead?'<span class="chip" data-fix="sync_rebase" title="Your branch and GitHub have both moved on">⇅ diverged: sync</span>':"")
+    +(prOk?'<span class="chip" data-go="pr" title="This branch is on GitHub. Open a pull request into '+esc(db)+'">⇄ Open pull request → '+esc(db)+'</span>':"")
+    +'<span class="sp"></span><span id="clk"></span>':"";
   tick();fx2(c);
 }
 const tick=()=>{const e=$("#clk");if(e)e.textContent=new Date().toLocaleTimeString()};setInterval(tick,1000);
@@ -280,11 +407,16 @@ $("#files").onclick=async e=>{
   const f=st.files[+it.dataset.i],staged=f.x!=" "&&f.x!="?";
   if(s){act(staged?"unstage":"add",{file:f.name});return}
   tab="diff";document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t=="diff"));
-  if(f.x=="?"){view("Untracked file. Stage it (+) to include it in the next commit.");return}
-  const r=await api("diff",{file:f.name,staged});view(r.stdout||r.stderr||"(no diff)");
+  if(f.x=="?"){curDiff=null;view("Untracked file. Stage it (+) to include it in the next commit.");return}
+  if(f.x=="U"||f.y=="U"||f.x+f.y=="AA"||f.x+f.y=="DD"){cfSel=f.name;setTab("conflicts");return}
+  showDiff(f.name,staged);
 };
 function setTab(t){tab=t;document.querySelectorAll(".tabs button[data-t]").forEach(x=>x.classList.toggle("on",x.dataset.t==t));
-  if(t=="graph")showGraph();else if(t=="reflog")showReflog();else if(t=="tree")showTree();else if(t=="compare")showCompare();else view("Pick a file on the left to see its diff.")}
+  saveRepoState();
+  if(t=="graph")showGraph();else if(t=="reflog")showReflog();else if(t=="tree")showTree();else if(t=="compare")showCompare();
+  else if(t=="sync")showSync();else if(t=="pr")showPR();else if(t=="branches")showBranches();else if(t=="rebase")showRebase();
+  else if(t=="conflicts")showConflicts();else if(t=="workspace")showWorkspace();
+  else if(curDiff&&!rmap)showDiff(curDiff.file,curDiff.staged);else view("Pick a file on the left to see its diff. You can stage single hunks or lines.")}
 document.querySelectorAll(".tabs button[data-t]").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 const srt=([a,x],[b,y])=>(!!x.f-!!y.f)||a.localeCompare(b);
 const fmt=b=>b>1e6?(b/1e6).toFixed(1)+" MB":b>1e3?(b/1e3).toFixed(1)+" KB":b?b+" B":"";
@@ -317,16 +449,19 @@ $("#mode").onclick=()=>mode(document.documentElement.dataset.mode=="light"?"dark
 const hp=v=>$("#help").hidden=!v;$("#helpb").onclick=()=>hp(true);$("#hx").onclick=()=>hp(false);$("#help").onclick=e=>{if(e.target.id=="help")hp(false)};
 addEventListener("keydown",e=>{if(e.key=="Escape")hp(false);else if(e.key=="?"&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))hp(true)});
 $("#rmf").onsubmit=e=>{e.preventDefault();const v=$("#rurl").value.trim();if(v)act("set_remote",{url:v})};
-$("#pt").onclick=()=>{const t=$("#tok").value;if(!t){view("Paste a GitHub token first (Help → Push over HTTPS).");return}act("push_https",{token:t,upstream:!st.up,branch:st.branch})};
+const pullArgs=()=>({branch:st.branch,has_upstream:!!st.up});
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
   const a=b.dataset.a;
-  if(a=="commit")act("commit",{message:$("#msg").value}).then(()=>{$("#msg").value=""});
+  if(a=="commit")act("commit",{message:$("#msg").value}).then(r=>{if(r&&!r.exit_code){$("#msg").value="";saveRepoState()}});
   else if(a=="push")act("push",{upstream:!st.up,branch:st.branch});
+  else if(a=="pull")act("pull_rebase",pullArgs());
+  else if(a=="sync")doSync("rebase");
   else act(a);
 });
 $("#open").onsubmit=e=>{e.preventDefault();const v=$("#path").value.trim();
   if(/github\.com|^git@/.test(v)){loadRemote(v);return}
-  path=v;rmap=null;localStorage.loomPath=path;refresh();setTab("tree")};
+  switchRepo(v,"tree")};
+$("#msg").addEventListener("input",()=>saveRepoState());
 $("#nbf").onsubmit=e=>{e.preventDefault();const v=$("#nb").value.trim();if(v){act("new_branch",{branch:v});$("#nb").value=""}};
 $("#cmdf").onsubmit=e=>{e.preventDefault();const v=$("#cmd").value.trim();if(v){act("raw",{cmd:v});$("#cmd").value=""}};
 
@@ -555,14 +690,20 @@ const zen=()=>document.body.classList.toggle("zen");
 const click=a=>()=>$("[data-a="+a+"]").click(),tabTo=t=>()=>setTab(t);
 const ACTS=[{n:"Commit",k:"KeyC",f:click("commit")},{n:"Push",k:"KeyP",f:click("push")},{n:"Pull",k:"KeyL",f:click("pull")},{n:"Fetch",k:"KeyF",f:click("fetch")},
   {n:"Add all",k:"KeyA",f:click("add_all")},{n:"Stash",k:"KeyS",f:click("stash")},{n:"Show diff",k:"KeyD",f:tabTo("diff")},{n:"Show graph",k:"KeyG",f:tabTo("graph")},
-  {n:"Show tree",k:"KeyT",f:tabTo("tree")},{n:"Show reflog",k:"KeyR",f:tabTo("reflog")},{n:"Show compare",k:"KeyO",f:tabTo("compare")},{n:"Toggle Zen Loom",k:"KeyZ",f:zen},{n:"Toggle light / dark",k:"KeyM",f:()=>$("#mode").click()},{n:"Help",k:"KeyH",f:()=>hp(true)}];
+  {n:"Show tree",k:"KeyT",f:tabTo("tree")},{n:"Show reflog",k:"KeyR",f:tabTo("reflog")},{n:"Show compare",k:"KeyO",f:tabTo("compare")},
+  {n:"Sync with GitHub (fix rejected push)",k:"KeyY",f:()=>doSync("rebase")},{n:"Pull requests",k:"KeyU",f:tabTo("pr")},{n:"Branches & cleanup",k:"KeyB",f:tabTo("branches")},
+  {n:"Interactive rebase",k:"KeyI",f:tabTo("rebase")},{n:"Resolve conflicts",k:"KeyX",f:tabTo("conflicts")},{n:"Workspace overview",k:"KeyW",f:tabTo("workspace")},
+  {n:"Toggle Zen Loom",k:"KeyZ",f:zen},{n:"Toggle light / dark",k:"KeyM",f:()=>$("#mode").click()},{n:"Help",k:"KeyH",f:()=>hp(true)}];
 let sel=0,shown=[];
 const score=(q,s)=>{q=q.toLowerCase();s=s.toLowerCase();let i=0,sc=0;for(const ch of q){const j=s.indexOf(ch,i);if(j<0)return -1;sc+=j==i?3:1;i=j+1}return sc};
 function palRender(){
   const q=$("#pq").value.trim(),rc=JSON.parse(localStorage.loomRecent||"[]");
-  shown=ACTS.map(a=>({a,s:q?score(q,a.n):0})).filter(x=>x.s>=0).map(x=>({a:x.a,s:x.s+(rc.includes(x.a.n)?20-rc.indexOf(x.a.n):0)})).sort((x,y)=>y.s-x.s).map(x=>x.a);
+  const dyn=[...(st.branches||[]).filter(b=>!b.cur).map(b=>({n:"Switch to branch "+b.name,f:()=>act("switch",{branch:b.name})})),
+    ...repos.filter(p=>p!=path).map(p=>({n:"Open repo "+p.split(/[\\/]/).filter(Boolean).pop()+"  "+p,f:()=>switchRepo(p)})),
+    ...(q?(st.files||[]).map(f=>({n:"Diff "+f.name,f:()=>{setTab("diff");showDiff(f.name,f.x!=" "&&f.x!="?")}})):[])];
+  shown=[...ACTS,...dyn].map(a=>({a,s:q?score(q,a.n):(a.k?0:-1)})).filter(x=>x.s>=0).map(x=>({a:x.a,s:x.s+(rc.includes(x.a.n)?20-rc.indexOf(x.a.n):0)})).sort((x,y)=>y.s-x.s).map(x=>x.a).slice(0,40);
   sel=Math.min(sel,Math.max(0,shown.length-1));
-  $("#pl").innerHTML=shown.map((a,i)=>'<div class="'+(i==sel?"on":"")+'" data-n="'+i+'"><span>'+esc(a.n)+"</span><small>Alt+"+a.k.slice(3)+"</small></div>").join("")||'<div class="dim">No match</div>';
+  $("#pl").innerHTML=shown.map((a,i)=>'<div class="'+(i==sel?"on":"")+'" data-n="'+i+'"><span>'+esc(a.n)+"</span><small>"+(a.k?"Alt+"+a.k.slice(3):"")+"</small></div>").slice(0,40).join("")||'<div class="dim">No match</div>';
 }
 function pal(v){$("#pal").hidden=!v;if(v){$("#pq").value="";sel=0;palRender();$("#pq").focus()}}
 function runAct(a){const rc=JSON.parse(localStorage.loomRecent||"[]").filter(x=>x!=a.n);rc.unshift(a.n);localStorage.loomRecent=JSON.stringify(rc.slice(0,8));a.f()}
@@ -577,6 +718,7 @@ function weave(){const o=document.createElement("div");o.id="weave";let s='<svg 
 let lastEsc=0;
 addEventListener("keydown",e=>{
   if(e.key=="Escape"){
+    if(!$("#rmenu").hidden){$("#rmenu").hidden=true;return}
     if(fbOpen()){fbClose();return}
     if(!$("#cm").hidden){$("#cm").hidden=true;return}if(!$("#fv").hidden){fvClose();return}
     if(!$("#pal").hidden){pal(false);return}
@@ -623,6 +765,463 @@ $("#fb").addEventListener("mousedown",e=>{if(e.target.id=="fb")fbClose()});
 $("#fbok").onclick=()=>{
   const t=fbTarget,v=fbSel||fbCur;if(!t||v=="@drives"){return}
   fbClose();t.value=v;t.form&&t.form.requestSubmit()};
-refresh();setInterval(refresh,8000);if(path)setTab("tree");
+/* =====================================================================
+   Toasts, error-doctor fixes, operation banner
+   ===================================================================== */
+const dflt={};
+function toast(msg,kind="ok",acts=[],html=false){
+  const t=document.createElement("div");t.className="toast "+kind;t.innerHTML="<span>"+(html?msg:esc(msg))+"</span>";
+  acts.forEach(a=>{const b=document.createElement("button");b.className="btn ghost";b.textContent=a.label;b.onclick=()=>{t.remove();a.f()};t.append(b)});
+  const x=document.createElement("button");x.className="btn ghost";x.textContent="✕";x.onclick=()=>t.remove();t.append(x);
+  if(kind=="ok"&&acts.clear)document.querySelectorAll(".toast.bad").forEach(x=>x.remove());
+  $("#toasts").append(t);if(kind!="bad")setTimeout(()=>t.remove(),acts.length?10000:4500);
+}
+const FIXL={sync_rebase:"⇅ Sync (rebase, recommended)",sync_merge:"Sync with a merge commit",pull_rebase:"Pull with rebase",pull_merge:"Pull with merge",
+  push_upstream:"Push & set upstream",stash:"Stash my changes",open_conflicts:"Resolve conflicts",abort_op:"Abort and go back",
+  set_identity:"Set name & email",focus_token:"Enter token",focus_remote:"Set remote URL",init:"Init repo"};
+const focusEl=s=>{const e=$(s);e.focus();e.animate([{boxShadow:"0 0 0 4px var(--ac)"},{boxShadow:"none"}],{duration:900})};
+const FIX={sync_rebase:()=>doSync("rebase"),sync_merge:()=>doSync("merge"),pull_rebase:()=>act("pull_rebase",pullArgs()),pull_merge:()=>act("pull_merge",pullArgs()),
+  push_upstream:()=>act("push",{upstream:true,branch:st.branch}),stash:()=>act("stash"),open_conflicts:()=>setTab("conflicts"),
+  abort_op:()=>opDo("abort"),focus_token:()=>focusEl("#tok"),focus_remote:()=>focusEl("#rurl"),init:()=>act("init"),
+  set_identity:()=>{const n=prompt("Your name (shown on commits):","");if(!n)return;const m=prompt("Your email (use the one on your GitHub account):","");if(m)act("set_identity",{name:n,email:m})}};
+document.addEventListener("click",e=>{
+  const f=e.target.closest("[data-fix]");if(f&&FIX[f.dataset.fix]){FIX[f.dataset.fix]();return}
+  const g=e.target.closest("[data-go]");if(g){setTab(g.dataset.go);return}
+  const o=e.target.closest("[data-op]");if(o)opDo(o.dataset.op);
+});
+const OPN={rebase:"Rebasing","merge":"Merging","cherry-pick":"Cherry-picking",revert:"Reverting"};
+function renderOp(){
+  const s=st.op,b=$("#opbar"),busy=s&&s.op,nc=s?s.conflicts.length:0;
+  $("#tconf").hidden=!(busy||nc);
+  if(!busy&&!nc){b.hidden=true;return}
+  b.hidden=false;
+  b.innerHTML="⚠ <b>"+(busy?esc(OPN[s.op]||s.op)+(s.head_name?" "+esc(s.head_name):"")+(s.onto?" onto "+esc(s.onto):"")+(s.step?" · step "+esc(s.step):""):"Unmerged files")+"</b>"
+    +'<small>'+(nc?nc+" conflicted file"+(nc>1?"s":""):"no conflicts left")+(s.op=="rebase"?" · during a rebase, “ours” is the branch you're rebasing onto and “theirs” is your own commit":"")+'</small><span class="sp"></span>'
+    +(nc?'<button class="btn" data-go="conflicts">Resolve conflicts</button>':"")
+    +(busy?'<button class="btn pri" data-op="continue"'+(nc?' disabled title="Resolve every file first"':"")+'>Continue</button>':"")
+    +(busy&&s.op!="merge"?'<button class="btn ghost" data-op="skip" title="Drop this commit and go on">Skip</button>':"")
+    +(busy?'<button class="btn ghost" data-op="abort" title="Put everything back as it was before">Abort</button>':"");
+}
+async function opDo(v){
+  const op=st.op&&st.op.op;
+  if(v=="abort"&&!confirm("Abort the "+(op||"operation")+"? Your branch goes back to how it was before it started."))return;
+  if(v=="skip"&&!confirm("Skip this commit? Its changes will be left out of the result."))return;
+  const r=await act("op_"+v);
+  if(r&&!r.exit_code&&!(st.op&&st.op.op)){
+    if(v=="continue")toast(OPN[op]?op+" finished.":"Done.","ok",Object.assign(st.hasOrigin?[{label:"⇅ Sync & push now",f:()=>doSync("rebase")}]:[],{clear:1}));
+    if(tab=="conflicts")setTab("diff");
+  }else if(tab=="conflicts")showConflicts();
+}
+
+/* =====================================================================
+   Sync: fixes "rejected (fetch first)" / divergent branches in one click
+   ===================================================================== */
+async function doSync(mode="rebase",target=""){
+  if(!path){view("Open a repo first.");return}
+  const d=runCard(),t0=performance.now();let j;
+  try{j=await post("/api/sync",{path,token:tok(),mode,target})}
+  catch(e){fillCard(d,{command:"sync",stdout:"",stderr:e.message,exit_code:1,duration:0},()=>doSync(mode,target));return}
+  d.remove();j.steps.forEach(s=>addCard(s));
+  addCard({command:"sync ("+mode+")",stdout:j.message,stderr:"",exit_code:j.ok?0:1,duration:((performance.now()-t0)/1000).toFixed(2),
+    hint:j.conflict?{title:"Conflicts to resolve",text:"Pick a side for each conflicted block, then Continue. Sync again afterwards to push.",fixes:["open_conflicts","abort_op"]}:j.fix?{title:"One more step",text:j.message,fixes:[j.fix]}:null},()=>doSync(mode,target));
+  toast(j.message,j.ok?"ok":"bad",j.conflict?[{label:"Resolve conflicts",f:()=>setTab("conflicts")}]:Object.assign([],{clear:1}));
+  if(j.ok)R0.style.setProperty("--dy","-100px");
+  await refresh();railStatus();
+  if(j.conflict)setTab("conflicts");else if(tab=="sync")showSync();
+}
+const R0=document.documentElement;
+async function showSync(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  let bi=null;try{bi=await post("/api/branches_info",{path})}catch(e){}
+  if(tab!="sync")return;
+  const cur=st.branch||"",others=[...(bi?bi.branches.filter(b=>!b.current).map(b=>b.name):[]),...(bi?bi.remote.map(b=>"origin/"+b):[])];
+  const up=st.up?esc(st.up)+' <span class="pill b">↑'+(st.ahead||0)+'</span><span class="pill y">↓'+(st.behind||0)+"</span>":'<span class="pill y">not on GitHub yet</span>';
+  $("#view").innerHTML='<div class="pane">'
+   +'<div class="box okb"><h4>⇅ Sync with GitHub</h4><p>One button for “push rejected”, “fetch first”, “divergent branches” and “unrelated histories”. It fetches, puts GitHub\'s new commits under yours, then pushes. If both sides changed the same lines it stops so you can resolve them, and nothing is lost.</p>'
+   +'<p><code>⎇ '+esc(cur)+"</code> → "+up+(st.hasOrigin?"":' <span class="pill r">no remote set</span>')+"</p>"
+   +'<div class="row"><label><input type="radio" name="sm" value="rebase" checked>Rebase <span class="pill g">recommended</span></label><label><input type="radio" name="sm" value="merge">Merge commit</label></div>'
+   +'<div class="row"><span class="dim">push to branch</span><input id="stg" value="'+esc(cur)+'" style="max-width:220px"><button class="btn pri" id="sgo">⇅ Sync now</button></div></div>'
+   +'<div class="box"><h4>Pull only</h4><p><b>Rebase</b> replays your commits on top of GitHub\'s (straight history). <b>Merge</b> adds a merge commit. <b>Fast-forward only</b> refuses if you have local commits, so it\'s the safest. Uncommitted changes are stashed and put back automatically for rebase.</p>'
+   +'<div class="row"><button class="btn" data-pl="pull_rebase">Pull (rebase)</button><button class="btn" data-pl="pull_merge">Pull (merge)</button><button class="btn" data-pl="pull_ff">Pull (fast-forward only)</button></div></div>'
+   +'<div class="box"><h4>Combine with another branch</h4><p>Bring another branch\'s commits into <code>'+esc(cur)+'</code>. Rebase rewrites your branch on top of it; merge keeps both histories. Conflicts open the resolver.</p>'
+   +'<div class="row"><select id="cbr">'+others.map(b=>'<option'+(b=="origin/"+dflt[path]||b==dflt[path]?" selected":"")+">"+esc(b)+"</option>").join("")+'</select><button class="btn" id="crb">Rebase '+esc(cur)+' onto it</button><button class="btn" id="cmg">Merge it into '+esc(cur)+"</button></div></div>"
+   +'<div class="box warnb"><h4>After rewriting history</h4><p>If you rebased, squashed or reworded commits that were already on GitHub, a normal push is refused. <b>Force push (with lease)</b> overwrites the remote branch, but only if nobody else pushed to it since your last fetch.</p><div class="row"><button class="btn" id="fpu">Force push (with lease)</button></div></div>'
+   +'<div class="box"><h4>Made a mess?</h4><p>Abort any rebase or merge from the red banner. Every earlier state is still in the <a href="#" data-go="reflog">Reflog</a>: click an entry to get it back as a branch.</p></div></div>';
+  $("#sgo").onclick=()=>doSync(document.querySelector("[name=sm]:checked").value,$("#stg").value.trim());
+  document.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>act(b.dataset.pl,pullArgs()));
+  $("#crb").onclick=()=>{const v=$("#cbr").value;if(v&&confirm("Rebase "+cur+" onto "+v+"?\nYour commits are replayed on top of "+v+". Commits already pushed will need a force push."))act("rebase",{onto:v}).then(()=>st.op&&st.op.op&&setTab("conflicts"))};
+  $("#cmg").onclick=()=>{const v=$("#cbr").value;if(v)act("merge",{branch:v}).then(r=>{if(st.op&&st.op.op)setTab("conflicts");else if(r&&r.exit_code&&/unrelated histories/.test(r.stderr)&&confirm("These branches share no history. Merge anyway?"))act("merge",{branch:v,unrelated:true})})};
+  $("#fpu").onclick=()=>{if(confirm("Force-push "+cur+" to GitHub? This replaces the remote branch with yours (safely: it refuses if someone else pushed meanwhile)."))act("push_force")};
+}
+
+/* =====================================================================
+   Diff with hunk + line staging
+   ===================================================================== */
+let curDiff=null;
+function splitDiff(t){const head=[],hunks=[];for(const l of t.split("\n")){if(l.startsWith("@@"))hunks.push([l]);else if(hunks.length)hunks[hunks.length-1].push(l);else if(l)head.push(l)}
+  hunks.forEach(h=>{while(h.length>1&&h[h.length-1]==="")h.pop()});return{head,hunks}}
+async function showDiff(file,staged,flipped){
+  const r=await api("diff",{file,staged});
+  if(tab!="diff")return;
+  if(r.exit_code){curDiff=null;view(r.stderr||"(no diff)");return}
+  const {head,hunks}=splitDiff(r.stdout);
+  if(!hunks.length&&!flipped&&!head.some(l=>/^Binary/.test(l))){const o=await api("diff",{file,staged:!staged});if(o.stdout.trim())return showDiff(file,!staged,true)}
+  curDiff={file,staged,hunks,binary:head.some(l=>/^Binary/.test(l)),sel:{}};drawDiff();
+}
+function drawDiff(){
+  const d=curDiff;if(!d||tab!="diff")return;
+  const f=(st.files||[]).find(x=>x.name==d.file),both=f&&f.x!=" "&&f.x!="?"&&f.y!=" ";
+  let h='<div class="pane"><div class="dtop"><b>'+esc(d.file)+"</b><small>"+(d.staged?"staged changes (in the next commit)":"working-tree changes (not staged)")+"</small>"
+    +(both?'<button class="btn ghost" data-dv>Show '+(d.staged?"unstaged":"staged")+" part</button>":"")+'<span class="sp"></span><small>Click +/− lines to pick them</small></div>';
+  if(d.binary)h+='<div class="dim">Binary file changed. Stage it whole with the + next to it.</div>';
+  else if(!d.hunks.length)h+='<div class="dim">No '+(d.staged?"staged":"unstaged")+" changes left in this file.</div>";
+  const verb=d.staged?"Unstage":"Stage",kind=d.staged?"unstage":"stage";
+  d.hunks.forEach((hk,i)=>{const m=hk[0].match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/)||[0,0,0];let o=+m[1],n=+m[2];const sel=d.sel[i]||new Set(),ns=sel.size;let body="";
+    hk.slice(1).forEach((l,k)=>{const j=k+1,t=l[0];let a="",b="",c="";
+      if(t=="+"){b=n++;c="add"}else if(t=="-"){a=o++;c="del"}else if(t=="\\")c="nl";else{a=o++;b=n++}
+      body+='<div class="dl '+c+(sel.has(j)?" sel":"")+'"'+(t=="+"||t=="-"?' data-l="'+j+'"':"")+"><i>"+a+"</i><i>"+b+"</i><span>"+esc(l)+"</span></div>"});
+    h+='<div class="dh" data-h="'+i+'"><div class="dhh"><code>'+esc(hk[0].replace(/^(@@[^@]*@@).*/,"$1"))+'</code><small class="dim">'+esc(hk[0].replace(/^@@[^@]*@@/,""))+'</small><span class="sp"></span>'
+      +(ns?'<button class="btn ghost" data-hk="'+kind+'" data-sel="1">'+verb+" "+ns+" line"+(ns>1?"s":"")+"</button>"+(d.staged?"":'<button class="btn ghost" data-hk="discard" data-sel="1">Discard '+ns+"</button>")+'<button class="btn ghost" data-hk="clear">Clear</button>'
+          :'<button class="btn ghost" data-hk="'+kind+'">'+verb+" hunk</button>"+(d.staged?"":'<button class="btn ghost" data-hk="discard">Discard hunk</button>'))
+      +"</div>"+body+"</div>"});
+  $("#view").innerHTML=h+"</div>";
+}
+async function hunkAct(i,kind,useSel){
+  const d=curDiff,hk=d.hunks[i];
+  if(kind=="clear"){delete d.sel[i];drawDiff();return}
+  if(kind=="discard"&&!confirm("Discard "+(useSel?"the selected lines":"this hunk")+" from your working copy?\nThis throws the change away and can't be undone."))return;
+  const args={file:d.file,hunk:i,expect:hk[0]};if(useSel)args.lines=[...d.sel[i]];
+  const el=$('.dh[data-h="'+i+'"]');
+  const r=await act(kind+"_hunk",args);
+  if(el)el.classList.add(r&&!r.exit_code?"fl-ok":"fl-bad");
+  setTimeout(()=>{if(tab=="diff"&&curDiff&&curDiff.file==d.file)showDiff(d.file,d.staged)},el?220:0);
+}
+$("#view").addEventListener("click",e=>{
+  if(tab!="diff"||!curDiff)return;
+  const l=e.target.closest(".dl[data-l]");
+  if(l){const i=+l.closest(".dh").dataset.h,j=+l.dataset.l,s=curDiff.sel[i]=curDiff.sel[i]||new Set();s.has(j)?s.delete(j):s.add(j);if(!s.size)delete curDiff.sel[i];drawDiff();return}
+  const b=e.target.closest("[data-hk]");if(b){hunkAct(+b.closest(".dh").dataset.h,b.dataset.hk,!!b.dataset.sel);return}
+  if(e.target.closest("[data-dv]"))showDiff(curDiff.file,!curDiff.staged,true);
+});
+
+/* =====================================================================
+   Conflict resolver (3-way: ours / base / theirs)
+   ===================================================================== */
+let cfSel=null,cf=null;
+const SIDE={rebase:["Upstream (what you're rebasing onto)","Your commit (being replayed)","upstream","your commit"],
+  merge:["Your branch (HEAD)","Incoming branch","yours","incoming"],"cherry-pick":["Your branch (HEAD)","The picked commit","yours","picked"],
+  revert:["Your branch (HEAD)","The revert","yours","revert"]};
+const KIND={UU:"both changed",AA:"both added",DD:"both deleted",AU:"added by ours",UA:"added by theirs",DU:"deleted by ours",UD:"deleted by theirs"};
+async function showConflicts(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  let s;try{s=await post("/api/state",{path})}catch(e){view("✗ "+e.message);return}
+  if(tab!="conflicts")return;
+  st.op=s;renderOp();
+  const fl=s.conflicts;let h='<div class="pane">';
+  if(!s.op&&!fl.length)h+='<div class="box okb"><h4>No conflicts</h4><p>Nothing is being merged or rebased right now.</p></div>';
+  else if(!fl.length)h+='<div class="box okb"><h4>All conflicts resolved ✓</h4><p>Click Continue to finish the '+esc(s.op)+".</p><div class=\"row\"><button class=\"btn pri\" data-op=\"continue\">Continue "+esc(s.op)+"</button></div></div>";
+  else h+='<div class="box"><h4>'+fl.length+" file"+(fl.length>1?"s":"")+' to resolve</h4><div class="lst">'+fl.map(x=>'<div class="li'+(x.file==cfSel?" on":"")+'" data-cf="'+esc(x.file)+'"><span class="fn">'+esc(x.file)+'</span><small>'+esc(KIND[x.kind]||x.kind)+"</small></div>").join("")+"</div></div>";
+  h+='<div id="cfed"></div></div>';$("#view").innerHTML=h;
+  if(fl.length){if(!fl.some(x=>x.file==cfSel))cfSel=fl[0].file;openConflict(cfSel)}
+}
+async function openConflict(file){
+  cfSel=file;document.querySelectorAll("[data-cf]").forEach(x=>x.classList.toggle("on",x.dataset.cf==file));
+  let j;try{j=await post("/api/conflict_file",{path,file})}catch(e){$("#cfed").innerHTML='<div class="dim">✗ '+esc(e.message)+"</div>";return}
+  const L=SIDE[j.state.op]||["Ours (HEAD)","Theirs","ours","theirs"],k=(j.state.conflicts.find(x=>x.file==file)||{}).kind||"";
+  cf={file,...j,L,pick:{}};
+  let h='<div class="box"><h4>'+esc(file)+' <span class="pill r">'+esc(KIND[k]||"conflict")+"</span></h4>"
+    +'<div class="row"><button class="btn ghost" data-cw="ours">Take whole file: '+esc(L[2])+'</button><button class="btn ghost" data-cw="theirs">Take whole file: '+esc(L[3])+"</button>"
+    +(j.kind=="text"?'<button class="btn ghost" data-cw="base" title="Rewrite the markers to also show the common ancestor">Show base version</button><button class="btn ghost" data-cw="asis" title="I fixed it in my editor">Mark resolved as is</button>':"")
+    +(k=="DU"||k=="UD"||j.kind=="missing"?'<button class="btn ghost" data-cw="keep">Keep the file</button><button class="btn ghost" data-cw="del">Delete the file</button>':"")+"</div>";
+  if(j.kind=="binary")h+='<p>Binary file: take one whole side above.</p>';
+  else if(j.kind=="missing")h+="<p>The file was deleted on one side. Keep it or delete it.</p>";
+  else{
+    const blocks=j.parts.filter(p=>p.t=="conflict");
+    if(!blocks.length)h+='<p>No conflict markers left in this file. If it looks right, click <b>Mark resolved as is</b>.</p>';
+    let n=0;j.parts.forEach((p,i)=>{if(p.t!="conflict")return;n++;
+      h+='<div class="cb" data-b="'+i+'"><div class="cbh"><b>Conflict '+n+" / "+blocks.length+'</b><span class="sp"></span><button data-ch="o">Use '+esc(L[2])+'</button><button data-ch="t">Use '+esc(L[3])+'</button><button data-ch="ot">Both ('+esc(L[2])+' first)</button><button data-ch="to">Both ('+esc(L[3])+" first)</button></div>"
+        +'<div class="sides"><div class="o"><div class="lb"><b>'+esc(L[0])+"</b> "+esc(p.ours_label)+"</div><pre>"+(esc(p.ours)||'<span class="dim">(nothing)</span>')+"</pre></div>"
+        +(p.base!=null?'<div><div class="lb"><b>Base</b> (before either change)</div><pre>'+(esc(p.base)||'<span class="dim">(nothing)</span>')+"</pre></div>":"")
+        +'<div class="t"><div class="lb"><b>'+esc(L[1])+"</b> "+esc(p.theirs_label)+"</div><pre>"+(esc(p.theirs)||'<span class="dim">(nothing)</span>')+"</pre></div></div>"
+        +'<textarea spellcheck="false" placeholder="Result: pick a side above, or type the final text here"></textarea></div>'});
+    if(blocks.length)h+='<div class="row"><span class="dim" id="cfn"></span><span class="sp" style="flex:1"></span><button class="btn pri" id="cfs" disabled>Save &amp; mark resolved</button></div>';
+  }
+  $("#cfed").innerHTML=h+"</div>";cfCount();
+}
+function cfCount(){const all=document.querySelectorAll("#cfed .cb"),done=[...all].filter(b=>cf.pick[b.dataset.b]!=null).length;
+  if($("#cfs")){$("#cfs").disabled=done<all.length;$("#cfn").textContent=done+" of "+all.length+" conflicts decided"}}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="conflicts")return;
+  const f=e.target.closest("[data-cf]");if(f){openConflict(f.dataset.cf);return}
+  const c=e.target.closest(".cb [data-ch]");
+  if(c){const b=c.closest(".cb"),p=cf.parts[+b.dataset.b],o=p.ours,t=p.theirs,nl=s=>s&&!s.endsWith("\n")?s+"\n":s;
+    const v={o,t,ot:nl(o)+t,to:nl(t)+o}[c.dataset.ch];b.querySelector("textarea").value=v;cf.pick[b.dataset.b]=v;
+    b.querySelectorAll("[data-ch]").forEach(x=>x.classList.toggle("on",x==c));b.classList.add("done");cfCount();return}
+  const w=e.target.closest("[data-cw]");
+  if(w){const file=cf.file,k=w.dataset.cw;
+    if(k=="ours"||k=="theirs"){const r=await act("use_side",{file,side:k});if(r&&!r.exit_code)await act("mark_resolved",{file})}
+    else if(k=="base")await act("show_base",{file});
+    else if(k=="asis"){if(cf.kind=="text"&&cf.parts.some(p=>p.t=="conflict")&&!confirm("This file still has conflict markers (<<<<<<<). Mark it resolved anyway?"))return;await act("mark_resolved",{file})}
+    else if(k=="keep")await act("mark_resolved",{file});
+    else if(k=="del"){if(!confirm("Delete "+file+"?"))return;await act("resolve_delete",{file})}
+    showConflicts();return}
+  if(e.target.id=="cfs"){
+    const out=cf.parts.map((p,i)=>p.t=="text"?p.text:(v=>v&&!v.endsWith("\n")&&i<cf.parts.length-1?v+"\n":v)(cf.pick[i]??"")).join("");
+    try{const r=await post("/api/resolve",{path,file:cf.file,content:out,base:cf.base});addCard(r);toast(cf.file+" resolved.")}catch(err){toast(err.message,"bad")}
+    await refresh();showConflicts()}
+});
+$("#view").addEventListener("input",e=>{if(tab!="conflicts")return;const b=e.target.closest(".cb");if(b&&e.target.tagName=="TEXTAREA"){cf.pick[b.dataset.b]=e.target.value;b.classList.add("done");b.querySelectorAll("[data-ch]").forEach(x=>x.classList.remove("on"));cfCount()}});
+
+/* =====================================================================
+   Pull requests (GitHub API, token from the token box)
+   ===================================================================== */
+let gi=null;
+const human=b=>b.replace(/^(feat|feature|fix|bugfix|hotfix|chore)[\/-]/i,"").replace(/[-_\/]+/g," ").replace(/^./,c=>c.toUpperCase());
+async function showPR(head){
+  if(rmap||!path){view("Open a local repo first.");return}
+  view("Loading pull requests from GitHub…");
+  try{gi=await post("/api/gh/info",{path,token:tok()})}
+  catch(e){if(tab=="pr")$("#view").innerHTML='<div class="pane"><div class="box warnb"><h4>Can\'t load pull requests</h4><p>'+esc(e.message)+'</p><p>Pull requests need: (1) the Remote set to your GitHub repo URL, (2) a token in the token box with <i>Pull requests: Read and write</i> and <i>Contents: Read and write</i>. Public repos can be read without a token, but creating or merging always needs one.</p><div class="btns"><button class="btn" data-fix="focus_token">Enter token</button><button class="btn ghost" data-go="pr">Try again</button></div></div></div>';return}
+  if(tab!="pr")return;
+  const g=gi,locals=(st.branches||[]).map(b=>b.name),heads=[...new Set([...locals,...g.remote_branches])],hd=head||(g.branch!=g.default?g.branch:heads.find(b=>b!=g.default)||g.branch);
+  const bases=g.remote_branches.length?g.remote_branches:[g.default],mine=g.pulls.filter(p=>p.head==hd&&p.same_repo);
+  let h='<div class="pane"><div class="box okb"><h4>New pull request · <a href="'+esc(g.url)+'" target="_blank" rel="noopener">'+esc(g.repo)+" ↗</a></h4>"
+   +'<div class="row"><span class="dim">merge</span><select id="prh">'+heads.map(b=>"<option"+(b==hd?" selected":"")+">"+esc(b)+"</option>").join("")+'</select><span class="dim">into</span><select id="prb">'
+   +bases.map(b=>"<option"+(b==g.default?" selected":"")+">"+esc(b)+"</option>").join("")+'</select><button class="btn ghost" data-a2="fetch" title="Refresh what Loom knows about GitHub branches">Fetch</button></div>'
+   +(mine.length?'<p>⚠ This branch already has an open PR: <a href="'+esc(mine[0].url)+'" target="_blank" rel="noopener">#'+mine[0].number+" "+esc(mine[0].title)+"</a></p>":"")
+   +'<div id="prpv" class="dim" style="margin:8px 0">Checking…</div>'
+   +'<input id="prt" placeholder="Title"><textarea id="prd" rows="4" placeholder="Describe the change (optional, Markdown)" style="margin-top:6px"></textarea>'
+   +'<div class="row"><label><input type="checkbox" id="prdr">Draft</label><span class="sp" style="flex:1"></span><a class="btn ghost" id="prweb" target="_blank" rel="noopener">Open on GitHub instead ↗</a><button class="btn pri" id="prc">Create pull request</button></div></div>'
+   +'<div class="box"><h4>Open pull requests · '+g.pulls.length+"</h4>"+(g.pulls.length?'<div class="lst">'+g.pulls.map(p=>'<div class="li" data-pr="'+p.number+'"><span class="fn"><b>#'+p.number+"</b> "+esc(p.title)+(p.draft?' <span class="pill">draft</span>':"")+'<br><small>'+esc(p.head)+" → "+esc(p.base)+" · "+esc(p.user)+"</small></span>"
+      +'<a class="btn ghost" href="'+esc(p.url)+'" target="_blank" rel="noopener">View ↗</a><select data-pm><option value="merge">Merge commit</option><option value="squash">Squash</option><option value="rebase">Rebase</option></select>'
+      +(p.same_repo?'<label title="Delete the branch on GitHub after merging"><input type="checkbox" data-pdel checked>delete branch</label>':"")+'<button class="btn" data-pa="merge">Merge</button><button class="btn ghost" data-pa="close">Close</button></div>').join("")+"</div>":'<p>None. Push a branch and create one above.</p>')+"</div></div>";
+  $("#view").innerHTML=h;
+  $("#prh").onchange=$("#prb").onchange=prPreview;prPreview();
+}
+async function prPreview(){
+  const base=$("#prb").value,head=$("#prh").value,cur=head==st.branch;
+  $("#prweb").href=gi.url+"/compare/"+encodeURIComponent(base)+"..."+encodeURIComponent(head)+"?expand=1";
+  let p;try{p=await post("/api/gh/pr_preview",{path,base,head})}catch(e){$("#prpv").innerHTML="⚠ "+esc(e.message)+' <button class="btn ghost" data-a2="fetch">Fetch</button>';return}
+  if(tab!="pr"||$("#prh").value!=head)return;
+  const w=[];
+  if(head==base)w.push("Pick two different branches.");
+  if(!p.related)w.push("These branches share no history, so GitHub can't open a PR. "+(cur?'<button class="btn ghost" data-rb="'+esc(base)+'">Rebase '+esc(head)+" onto "+esc(base)+"</button>":"Switch to "+esc(head)+" and rebase it onto "+esc(base)+"."));
+  if(p.unpushed)w.push(p.unpushed+" commit"+(p.unpushed>1?"s are":" is")+" not on GitHub yet. "+(cur?'<button class="btn ghost" data-pp>Push '+esc(head)+"</button>":"Switch to "+esc(head)+" and push it."));
+  if(p.behind)w.push(esc(base)+" has "+p.behind+" commit"+(p.behind>1?"s":"")+" your branch doesn't. Usually fine; rebase first if GitHub reports conflicts. "+(cur?'<button class="btn ghost" data-rb="'+esc(base)+'">Rebase onto '+esc(base)+"</button>":""));
+  if(p.related&&!p.commits.length)w.push("Nothing to merge: "+esc(head)+" has no commits that "+esc(base)+" doesn't already have.");
+  $("#prpv").innerHTML=(w.length?w.map(x=>"<p>⚠ "+x+"</p>").join(""):"")
+    +(p.commits.length?"<p><b>"+p.commits.length+" commit"+(p.commits.length>1?"s":"")+"</b></p><pre>"+p.commits.map(c=>esc(c.h+"  "+c.s)).join("\n")+(p.stat?"\n\n"+esc(p.stat.trim()):"")+"</pre>":"");
+  if(!$("#prt").value)$("#prt").value=p.commits.length==1?p.commits[0].s:human(head);
+  $("#prc").disabled=!p.related||!p.commits.length||head==base;
+}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="pr")return;
+  const t=e.target;
+  if(t.closest("[data-a2=fetch]")){await act("fetch");showPR($("#prh")&&$("#prh").value);return}
+  if(t.closest("[data-pp]")){await act("push",{upstream:true,branch:$("#prh").value});prPreview();return}
+  const rb=t.closest("[data-rb]");if(rb){if(confirm("Rebase "+st.branch+" onto origin/"+rb.dataset.rb+"?")){const r=await act("rebase",{onto:"origin/"+rb.dataset.rb});if(st.op&&st.op.op)setTab("conflicts");else if(r&&!r.exit_code)prPreview()}return}
+  if(t.id=="prc"){
+    if(!tok()){toast("Creating a pull request needs a GitHub token in the token box.","bad",[{label:"Enter token",f:FIX.focus_token}]);return}
+    t.disabled=true;
+    try{const p=await post("/api/gh/pr_create",{path,token:tok(),title:$("#prt").value.trim(),body:$("#prd").value,base:$("#prb").value,head:$("#prh").value,draft:$("#prdr").checked});
+      toast('Pull request <a href="'+esc(p.url)+'" target="_blank" rel="noopener">#'+p.number+" "+esc(p.title)+"</a> created.","ok",[],true);showPR(p.head)}
+    catch(err){toast(err.message,"bad");t.disabled=false}return}
+  const a=t.closest("[data-pa]");if(!a)return;
+  const row=a.closest("[data-pr]"),n=+row.dataset.pr,pr=gi.pulls.find(x=>x.number==n);
+  if(!tok()){toast("Merging or closing needs a GitHub token.","bad",[{label:"Enter token",f:FIX.focus_token}]);return}
+  if(a.dataset.pa=="close"){if(!confirm("Close PR #"+n+" without merging?"))return;
+    try{await post("/api/gh/pr_close",{path,token:tok(),number:n});toast("PR #"+n+" closed.");showPR()}catch(err){toast(err.message,"bad")}return}
+  const m=row.querySelector("[data-pm]").value,del=row.querySelector("[data-pdel]");
+  if(!confirm("Merge PR #"+n+" ("+pr.head+" → "+pr.base+") using "+m+"?"))return;
+  try{const r=await post("/api/gh/pr_merge",{path,token:tok(),number:n,method:m,delete_branch:!!(del&&del.checked)});
+    toast("PR #"+n+" merged into "+pr.base+(r.deleted?" and its branch deleted on GitHub":"")+".","ok",
+      [{label:"Switch to "+pr.base+" & pull",f:async()=>{await act("switch",{branch:pr.base});await act("pull_rebase",pullArgs())}}]);showPR()}
+  catch(err){toast(err.message,"bad")}
+});
+
+/* =====================================================================
+   Branches: health + cleanup
+   ===================================================================== */
+async function showBranches(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  let j;try{j=await post("/api/branches_info",{path,stale_days:+(localStorage.loomStale||30)})}catch(e){view("✗ "+e.message);return}
+  if(tab!="branches")return;dflt[path]=j.default;
+  const merged=j.branches.filter(b=>b.merged&&!b.current);
+  $("#view").innerHTML='<div class="pane"><div class="wsum"><b>'+j.branches.length+' branches</b><span class="pill">default: '+esc(j.default||"?")+"</span>"
+    +'<span class="pill g">'+merged.length+' merged</span><span class="pill y">'+j.branches.filter(b=>b.stale).length+" stale</span><span class=\"pill r\">"+j.branches.filter(b=>b.gone).length+' gone on GitHub</span><span class="sp"></span>'
+    +'<label class="dim">stale after <input id="sd" type="number" min="1" value="'+(localStorage.loomStale||30)+'" style="width:64px"> days</label>'
+    +'<button class="btn" id="dm"'+(merged.length?"":" disabled")+">🧹 Delete "+merged.length+" merged</button></div>"
+    +'<table class="bt"><tr><th>Branch</th><th>GitHub</th><th>Last commit</th><th></th></tr>'
+    +j.branches.map(b=>"<tr><td>"+(b.current?"● ":"")+"<b>"+esc(b.name)+"</b>"+(b.default?'<span class="pill b">default</span>':"")+(b.merged?'<span class="pill g">merged</span>':"")+(b.stale?'<span class="pill y">stale</span>':"")+"</td>"
+      +"<td>"+(b.gone?'<span class="pill r">deleted on GitHub</span>':b.upstream?esc(b.upstream)+(b.ahead?' <span class="pill b">↑'+b.ahead+"</span>":"")+(b.behind?' <span class="pill y">↓'+b.behind+"</span>":"")+(!b.ahead&&!b.behind?' <span class="pill g">in sync</span>':""):'<span class="pill">local only</span>')+"</td>"
+      +"<td>"+esc(b.when)+"<br><small>"+esc(b.subject.slice(0,70))+"</small></td>"
+      +'<td class="act" data-br="'+esc(b.name)+'">'+(b.current?"":'<button class="btn ghost" data-ba="switch">Switch</button>')
+      +(!b.default&&!b.gone?'<button class="btn ghost" data-ba="pr">PR</button>':"")
+      +(b.upstream&&!b.gone&&!b.default?'<button class="btn ghost" data-ba="delr" title="Delete it on GitHub">Delete on GitHub</button>':"")
+      +(b.current||b.default?"":'<button class="btn ghost" data-ba="del">Delete</button>')+"</td></tr>").join("")+"</table>"
+    +'<p class="dim" style="margin-top:8px">“Merged” means every commit is already in '+esc(j.default)+'. Branches merged with “squash” on GitHub don\'t show as merged; delete them by hand after checking. Deleting a local branch never touches GitHub unless you click “Delete on GitHub”.</p></div>';
+  $("#sd").onchange=e=>{localStorage.loomStale=e.target.value;showBranches()};
+  $("#dm").onclick=async()=>{if(!confirm("Delete these merged branches locally?\n\n"+merged.map(b=>b.name).join("\n")))return;for(const b of merged)await act("delete_branch",{branch:b.name});showBranches()};
+}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="branches")return;const b=e.target.closest("[data-ba]");if(!b)return;
+  const n=b.closest("[data-br]").dataset.br,k=b.dataset.ba;
+  if(k=="switch")await act("switch",{branch:n});
+  else if(k=="pr"){setTab("pr");return}
+  else if(k=="del"){let r=await act("delete_branch",{branch:n});
+    if(r&&r.exit_code&&/not fully merged/.test(r.stderr)&&confirm(n+" has commits that aren't merged anywhere. Delete it anyway? (Recoverable from the Reflog for a while.)"))await act("delete_branch",{branch:n,force:true})}
+  else if(k=="delr"){if(!confirm("Delete branch "+n+" on GitHub (origin)? The local branch stays."))return;await act("delete_remote_branch",{branch:n})}
+  showBranches();
+});
+
+/* =====================================================================
+   Interactive rebase (reorder / reword / squash / fixup / drop)
+   ===================================================================== */
+let rp=null,rdrag=null;
+function showRebase(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  if(st.op&&st.op.op){view("A "+st.op.op+" is in progress. Finish or abort it first (red banner above).");return}
+  const opts=[...new Set([...(st.branches||[]).filter(b=>!b.cur).map(b=>b.name),...(dflt[path]?["origin/"+dflt[path]]:[])])];
+  $("#view").innerHTML='<div class="pane"><div class="box"><h4>Interactive rebase</h4><p>Tidy commits before you push or open a PR: drag to reorder, reword messages, squash several into one, or drop a commit. Loom shows the result before anything changes, and Abort puts everything back.</p>'
+   +'<div class="row"><label><input type="radio" name="rbm" value="n" checked>last</label><input id="rbn" type="number" min="1" value="'+(localStorage.loomRbN||5)+'" style="width:70px"><span class="dim">commits</span>'
+   +'<label style="margin-left:14px"><input type="radio" name="rbm" value="b">commits not in</label><select id="rbb">'+opts.map(b=>"<option"+(b==dflt[path]?" selected":"")+">"+esc(b)+"</option>").join("")+'</select><button class="btn" id="rbl">Load commits</button></div></div><div id="rpl"></div></div>';
+  $("#rbb").onfocus=()=>document.querySelector("[name=rbm][value=b]").checked=true;$("#rbn").onfocus=()=>document.querySelector("[name=rbm][value=n]").checked=true;
+  $("#rbl").onclick=loadPlan;if(rp&&rp.path==path)drawPlan();
+}
+async function loadPlan(){
+  const byN=document.querySelector("[name=rbm]:checked").value=="n";localStorage.loomRbN=$("#rbn").value;
+  try{const j=await post("/api/rebase_plan",byN?{path,count:+$("#rbn").value||1}:{path,base:$("#rbb").value});
+    rp={...j,path,items:j.commits.map(c=>({...c,action:"pick",msg:c.s}))};drawPlan()}
+  catch(e){$("#rpl").innerHTML='<div class="dim">✗ '+esc(e.message)+"</div>"}
+}
+function planResult(){const out=[];rp.items.forEach(i=>{if(i.action=="drop")return;if((i.action=="squash"||i.action=="fixup")&&out.length){out[out.length-1].n++;return}out.push({s:i.action=="reword"?i.msg.split("\n")[0]:i.s,n:1})});return out}
+function drawPlan(){
+  if(!rp||!$("#rpl"))return;
+  if(!rp.items.length){$("#rpl").innerHTML='<div class="box">No commits to rewrite since '+esc(rp.label)+".</div>";return}
+  const changed=rp.items.some((i,k)=>i.action!="pick"||i.h!=rp.commits[k].h),pushed=rp.items.some(i=>i.pushed),res=planResult(),bad=rp.items.find(i=>i.action!="drop")?.action;
+  $("#rpl").innerHTML='<div class="box"><h4>'+rp.items.length+" commits since "+esc(rp.label)+' <span class="pill">oldest at the top</span></h4>'
+   +(rp.items.some(i=>i.merge)?'<p>⚠ This range contains merge commits; rebasing flattens them.</p>':"")
+   +rp.items.map((i,k)=>'<div class="rr '+i.action+'" draggable="true" data-k="'+k+'"><span class="hd" title="Drag to reorder">⋮⋮</span><button class="mini" data-mv="-1" title="Move up">↑</button><button class="mini" data-mv="1" title="Move down">↓</button>'
+     +'<select data-ra>'+["pick","reword","squash","fixup","drop"].map(a=>"<option"+(a==i.action?" selected":"")+">"+a+"</option>").join("")+"</select>"
+     +(i.action=="reword"?'<input data-rm value="'+esc(i.msg)+'">':'<span class="fn">'+esc(i.s)+"</span>")+"<small>"+i.h.slice(0,7)+" · "+esc(i.t)+(i.pushed?' <span class="pill y">on GitHub</span>':"")+"</small></div>").join("")
+   +'<p class="dim">pick = keep · reword = change the message · squash = fold into the commit above and combine messages · fixup = fold in and keep the message above · drop = remove</p></div>'
+   +'<div class="box'+(changed?" okb":"")+'"><h4>Result: '+res.length+" commit"+(res.length!=1?"s":"")+"</h4><pre>"+res.map(r=>esc(r.s)+(r.n>1?"   ("+r.n+" commits combined)":"")).join("\n")+"</pre>"
+   +(pushed&&changed?"<p>⚠ Some of these commits are already on GitHub. After rebasing you'll need <b>Force push (with lease)</b> (Sync tab), and anyone else using this branch has to re-sync.</p>":"")
+   +(bad=="squash"||bad=="fixup"?"<p>⚠ The first kept commit can't be squash or fixup.</p>":"")
+   +'<div class="row"><button class="btn ghost" id="rpr">Reset</button><span class="sp" style="flex:1"></span><button class="btn pri" id="rgo"'+(!changed||bad=="squash"||bad=="fixup"?" disabled":"")+">Rebase now</button></div></div>";
+}
+$("#view").addEventListener("change",e=>{if(tab!="rebase"||!rp)return;const s=e.target.closest("[data-ra]");if(s){const it=rp.items[+s.closest(".rr").dataset.k];it.action=s.value;drawPlan()}});
+$("#view").addEventListener("input",e=>{if(tab!="rebase"||!rp)return;const m=e.target.closest("[data-rm]");if(m){rp.items[+m.closest(".rr").dataset.k].msg=m.value}});
+$("#view").addEventListener("click",async e=>{
+  if(tab!="rebase"||!rp)return;
+  const mv=e.target.closest("[data-mv]");if(mv){const k=+mv.closest(".rr").dataset.k,j=k+(+mv.dataset.mv);if(j<0||j>=rp.items.length)return;const a=rp.items;[a[k],a[j]]=[a[j],a[k]];drawPlan();return}
+  if(e.target.id=="rpr"){rp.items=rp.commits.map(c=>({...c,action:"pick",msg:c.s}));drawPlan();return}
+  if(e.target.id!="rgo")return;
+  const res=planResult();if(!confirm("Rewrite "+rp.items.length+" commits into "+res.length+"?\n\n"+res.map(r=>"• "+r.s).join("\n")+"\n\nAbort (red banner) undoes it if something goes wrong."))return;
+  const d=runCard();let r;
+  try{r=await post("/api/rebase_run",{path,base:rp.base,root:rp.root,items:rp.items.map(i=>({h:i.h,action:i.action,msg:i.msg}))})}catch(err){fillCard(d,{command:"rebase -i",stdout:"",stderr:err.message,exit_code:1,duration:0});return}
+  fillCard(d,{...r,stdout:"todo:\n"+r.todo.join("\n")+"\n\n"+r.stdout});
+  const pushed=rp.items.some(i=>i.pushed);rp=null;await refresh();
+  if(st.op&&st.op.op){setTab("conflicts");toast("The rebase stopped on a conflict. Resolve it, then Continue.","bad")}
+  else if(!r.exit_code){toast("History rewritten.","ok",pushed?[{label:"Force push (with lease)",f:()=>confirm("Force-push "+st.branch+"?")&&act("push_force")}]:[]);showRebase()}
+  else showRebase();
+});
+$("#view").addEventListener("dragstart",e=>{const r=e.target.closest&&e.target.closest(".rr");if(tab=="rebase"&&r){rdrag=+r.dataset.k;r.classList.add("drag");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","")}});
+$("#view").addEventListener("dragover",e=>{const r=tab=="rebase"&&rdrag!=null&&e.target.closest(".rr");if(r){e.preventDefault();document.querySelectorAll(".rr.over").forEach(x=>x.classList.remove("over"));r.classList.add("over")}});
+$("#view").addEventListener("drop",e=>{const r=tab=="rebase"&&rdrag!=null&&e.target.closest(".rr");if(!r)return;e.preventDefault();e.stopPropagation();
+  const to=+r.dataset.k,[it]=rp.items.splice(rdrag,1);rp.items.splice(to,0,it);rdrag=null;drawPlan()});
+$("#view").addEventListener("dragend",()=>{rdrag=null;document.querySelectorAll(".rr.drag,.rr.over").forEach(x=>x.classList.remove("drag","over"))});
+
+/* =====================================================================
+   Workspace: repo rail, overview dashboard, batch fetch/pull, per-repo state
+   ===================================================================== */
+let repos=JSON.parse(localStorage.loomRepos||"[]"),rstat={},wsFilter="all",wsSort=localStorage.loomWsSort||"name",wsSel=new Set(),wsBusy=new Set();
+const rname=p=>p.split(/[\\/]/).filter(Boolean).pop()||p;
+const initials=p=>{const w=rname(p).split(/[-_. ]+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:rname(p).slice(0,2)).toUpperCase()};
+function saveRepos(){localStorage.loomRepos=JSON.stringify(repos)}
+function addRepo(p){if(p&&!repos.includes(p)){repos.push(p);saveRepos();railStatus()}}
+function repoState(){return JSON.parse(localStorage.loomRS||"{}")}
+function saveRepoState(){if(!path||rmap)return;const s=repoState();s[path]={tab,msg:$("#msg").value,file:curDiff&&curDiff.file,staged:curDiff&&curDiff.staged};localStorage.loomRS=JSON.stringify(s)}
+function switchRepo(p,tabWanted){
+  if(!p)return;if(path&&path!==p)saveRepoState();
+  path=p;rmap=null;curDiff=null;prevSig=null;lastLog=null;cfSel=null;rp=null;gi=null;st={};localStorage.loomPath=path;$("#path").value=p;
+  const s=repoState()[p]||{};$("#msg").value=s.msg||"";
+  R0.animate([{opacity:.6},{opacity:1}],{duration:150,easing:"ease-out"});
+  drawRail();
+  refresh().then(()=>{const t=tabWanted||s.tab||"tree";if(t=="diff"&&s.file){setTab("diff");showDiff(s.file,s.staged)}else setTab(t)});
+}
+function drawRail(){
+  $("#rail").innerHTML=repos.map(p=>{const s=rstat[p]||{},tip=rname(p)+"\n"+p+(s.branch?"\n⎇ "+s.branch+"  ↑"+(s.ahead||0)+" ↓"+(s.behind||0)+(s.changed?"  ~"+s.changed+" changed":""):s.state=="missing"?"\n(folder missing or moved)":"")+(s.err?"\n✗ "+s.err:"");
+    return '<button class="rp s-'+(s.state||"")+(p==path?" on":"")+(s.err?" err":"")+'" data-rp="'+esc(p)+'" title="'+esc(tip)+'">'+esc(initials(p))+"<i></i></button>"}).join("")
+    +(repos.length?'<div class="rsep"></div>':"")+'<button class="rp" id="radd" title="Add a repository (browse for a folder)">+</button><button class="rp" data-go="workspace" title="Workspace overview">⌂</button>';
+}
+async function railStatus(){
+  if(repos.length){try{const j=await post("/api/repos_status",{paths:repos});j.repos.forEach(x=>{const o=rstat[x.path];x.err=o&&o.err;rstat[x.path]=x})}catch(e){}}
+  drawRail();if(tab=="workspace")drawWorkspace();
+}
+$("#rail").addEventListener("click",e=>{const b=e.target.closest("[data-rp]");if(b){if(b.dataset.rp!=path)switchRepo(b.dataset.rp);return}if(e.target.closest("#radd"))fbShow($("#path"),false)});
+$("#rail").addEventListener("contextmenu",e=>{const b=e.target.closest("[data-rp]");if(!b)return;e.preventDefault();const p=b.dataset.rp,m=$("#rmenu");
+  m.innerHTML='<div data-rm="open">Open</div><div data-rm="fetch">Fetch</div><div data-rm="pull_ff">Pull (fast-forward)</div><div data-rm="copy">Copy path</div><div data-rm="remove">Remove from workspace</div>';
+  m.dataset.p=p;m.style.left=e.clientX+"px";m.style.top=Math.min(e.clientY,innerHeight-200)+"px";m.hidden=false});
+document.addEventListener("mousedown",e=>{if(!e.target.closest("#rmenu"))$("#rmenu").hidden=true});
+$("#rmenu").onclick=e=>{const k=e.target.dataset.rm,p=$("#rmenu").dataset.p;$("#rmenu").hidden=true;if(!k)return;
+  if(k=="open")switchRepo(p);else if(k=="copy")navigator.clipboard.writeText(p);else if(k=="remove")removeRepo(p);else batch([p],k)};
+function removeRepo(p){repos=repos.filter(x=>x!=p);saveRepos();delete rstat[p];drawRail();if(tab=="workspace")drawWorkspace()}
+async function apiAt(p,action,args={}){const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json","X-Loom-Token":TOKEN},body:JSON.stringify({path:p,action,args})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));return{command:action,stdout:"",stderr:String(e.detail||e.error||"request failed"),exit_code:1,duration:0}}return r.json()}
+async function batch(paths,action,label){
+  if(!paths.length){toast("Nothing to do.");return}
+  const fails=[],q=[...paths],args=tok()?{token:tok()}:{};paths.forEach(p=>wsBusy.add(p));if(tab=="workspace")drawWorkspace();
+  const worker=async()=>{while(q.length){const p=q.shift(),r=await apiAt(p,action,args);wsBusy.delete(p);
+    if(r.exit_code){const why=(r.hint&&r.hint.title)||(r.stderr||"").trim().split("\n").pop();fails.push(rname(p)+": "+why);rstat[p]={...(rstat[p]||{}),err:why}}else if(rstat[p])rstat[p].err="";
+    if(tab=="workspace")drawWorkspace()}};
+  await Promise.all([worker(),worker(),worker()]);
+  const n=paths.length-fails.length;
+  toast((label||action.replace("_ff",""))+" "+n+" repo"+(n!=1?"s":"")+(fails.length?" · "+fails.length+" failed: "+fails.join(" · "):""),fails.length?"bad":"ok");
+  await railStatus();if(paths.includes(path))refresh();
+}
+function showWorkspace(){drawWorkspace();railStatus()}
+function drawWorkspace(){
+  if(tab!="workspace")return;
+  if(!repos.length){$("#view").innerHTML='<div class="pane"><div class="empty box"><h4>Add your first repository</h4><p>Open a local folder and it joins your workspace. Switch between repos from the rail on the left, and see them all here.</p><div class="btns"><button class="btn pri" id="wadd">📁 Open local folder</button><button class="btn" id="wgh">Map a GitHub URL</button></div><p class="dim">Tip: paste a path or GitHub link in the top box, or drag a GitHub link onto the page.</p></div></div>';
+    $("#wadd").onclick=()=>fbShow($("#path"),false);$("#wgh").onclick=()=>focusEl("#path");return}
+  const all=repos.map(p=>rstat[p]||{path:p,name:rname(p),state:""});
+  const need=all.filter(s=>s.state=="dirty"||s.state=="conflict"||s.behind||s.err),behind=all.filter(s=>s.behind).length,conf=all.filter(s=>s.state=="conflict").length,dirty=all.filter(s=>s.state=="dirty").length;
+  const F={all:()=>1,dirty:s=>s.state=="dirty",behind:s=>s.behind>0,ahead:s=>s.ahead>0,conflict:s=>s.state=="conflict",issues:s=>s.err||s.state=="missing"||s.state=="notrepo"};
+  const order={conflict:0,dirty:1,clean:2,notrepo:3,missing:4};
+  const S={name:(a,b)=>rname(a.path).localeCompare(rname(b.path)),activity:(a,b)=>(b.last_ts||0)-(a.last_ts||0),status:(a,b)=>(order[a.state]??5)-(order[b.state]??5)||(b.behind||0)-(a.behind||0)};
+  const list=all.filter(F[wsFilter]).sort(S[wsSort]);
+  const fb=(k,t)=>'<button class="btn ghost'+(wsFilter==k?" on":"")+'" data-wf="'+k+'">'+t+"</button>";
+  $("#view").innerHTML='<div class="pane"><div class="wsum"><b>'+repos.length+" repo"+(repos.length!=1?"s":"")+"</b>"
+    +(need.length?'<span class="pill y">'+need.length+" need attention</span>":'<span class="pill g">all clean</span>')+(behind?'<span class="pill y">'+behind+" behind remote</span>":"")+(conf?'<span class="pill r">'+conf+" conflict"+(conf>1?"s":"")+"</span>":"")+(dirty?'<span class="pill">'+dirty+" with changes</span>":"")
+    +'<span class="sp"></span><button class="btn" data-wb="fetch">⇣ Fetch all</button><button class="btn" data-wb="pull" title="Fast-forward pull every repo with no local changes">↓ Pull all clean</button>'
+    +(wsSel.size?'<button class="btn" data-wb="fsel">Fetch '+wsSel.size+" selected</button>":"")+"</div>"
+    +'<div class="wsum">'+fb("all","All")+fb("dirty","Changes")+fb("behind","Behind")+fb("ahead","Ahead")+fb("conflict","Conflicts")+fb("issues","Problems")
+    +'<span class="sp"></span><span class="dim">sort</span><select id="wss"><option value="name">name</option><option value="activity">last activity</option><option value="status">status</option></select></div>'
+    +'<div class="wcards">'+list.map((s,i)=>{const p=s.path,st2=s.state||"";
+      return '<div class="wc s-'+st2+(p==path?" on":"")+(wsBusy.has(p)?" busy":"")+'" data-wp="'+esc(p)+'" style="animation-delay:'+i*30+'ms"><input type="checkbox" data-ws'+(wsSel.has(p)?" checked":"")+' title="Select for batch actions"><b>'+esc(rname(p))+"</b>"
+        +'<div class="meta" title="'+esc(p)+'">'+esc(p)+"</div>"
+        +'<div class="meta"><span class="sd"></span>'+(st2=="missing"?"folder missing or moved":st2=="notrepo"?"not a git repo":st2=="conflict"?(s.op?s.op+" in progress":"conflicts"):st2=="dirty"?s.changed+" uncommitted":st2=="clean"?"clean":"…")+"</div>"
+        +(s.branch?'<div class="meta">⎇ '+esc(s.branch)+(s.ahead?' <span class="pill b">↑'+s.ahead+"</span>":"")+(s.behind?' <span class="pill y">↓'+s.behind+"</span>":"")+(!s.upstream?' <span class="pill">no upstream</span>':"")+"</div>":"")
+        +(s.last?'<div class="meta">'+esc(s.last)+" · "+esc(s.subject||"")+"</div>":"")
+        +(s.err?'<div class="meta" style="color:var(--dg)">✗ '+esc(s.err)+"</div>":"")+"</div>"}).join("")+"</div>"
+    +(list.length?"":'<p class="dim">No repos match this filter.</p>')+'<p class="dim" style="margin-top:10px">Click a card to open it · right-click a repo in the rail for more · fetch uses the token box for private repos.</p></div>';
+  $("#wss").value=wsSort;$("#wss").onchange=e=>{wsSort=localStorage.loomWsSort=e.target.value;drawWorkspace()};
+}
+$("#view").addEventListener("click",e=>{
+  if(tab!="workspace")return;
+  const f=e.target.closest("[data-wf]");if(f){wsFilter=f.dataset.wf;drawWorkspace();return}
+  const b=e.target.closest("[data-wb]");
+  if(b){const k=b.dataset.wb;
+    if(k=="fetch")batch(repos.filter(p=>rstat[p]&&rstat[p].branch),"fetch","Fetched");
+    else if(k=="fsel")batch([...wsSel],"fetch","Fetched");
+    else batch(repos.filter(p=>{const s=rstat[p];return s&&s.state=="clean"&&s.upstream}),"pull_ff","Pulled");return}
+  const c=e.target.closest("[data-ws]");if(c){const p=c.closest("[data-wp]").dataset.wp;c.checked?wsSel.add(p):wsSel.delete(p);drawWorkspace();return}
+  const w=e.target.closest("[data-wp]");if(w)switchRepo(w.dataset.wp,"diff");
+});
+
+drawRail();
+if(path)switchRepo(path);else setTab("workspace");
+setInterval(refresh,8000);setInterval(railStatus,30000);railStatus();
 </script>
 </body></html>

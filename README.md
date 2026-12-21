@@ -11,7 +11,8 @@ Loom is a single Python file plus a single HTML page. It runs on your own machin
 **Everyday Git, one screen**
 - Stage and unstage files with a click, or drag a file onto the staging area
 - Write a message and commit, then push
-- One-click **Init, Add all, Fetch, Pull, Push, Stash, Pop**
+- One-click **Init, Add all, Fetch, Pull, Push, Sync, Stash, Pop**
+- **Hunk and line staging**: in the Diff tab, stage, unstage or discard a single hunk, or click individual `+`/`-` lines and stage just those
 - Switch branches or create a new one from the sidebar
 - **Command bar** for any git command, e.g. `git log --oneline -10`
 - **Command feed** that records every command with its output and timing. Each card can be copied, re-run, pinned or deleted, and a **Clear** button wipes the unpinned ones. The feed scrolls on its own.
@@ -21,6 +22,26 @@ Loom is a single Python file plus a single HTML page. It runs on your own machin
 - **Graph**: an animated commit graph with branch and tag labels
 - **Tree**: your files as a collapsible tree, with sizes
 - **Reflog**: browse recent history and click an entry to create a recovery branch there (nothing is overwritten)
+
+**Sync, rebase and conflicts (no more "push rejected")**
+- **⇅ Sync** fixes the classic first-push failure (`rejected … (fetch first)`, `divergent branches`, `unrelated histories`) in one click: it fetches, rebases your commits on top of GitHub's (or merges, if you prefer) and pushes. It stops safely on conflicts
+- **Error doctor**: when a git command fails, the feed card explains the error in plain words and offers a one-click fix (sync, pull with rebase, set upstream, stash, set your name/email, enter a token, …)
+- **Pull** now uses `--rebase --autostash`; the Sync tab also offers merge and fast-forward-only pulls, rebase-onto / merge-in another branch, and force push with lease
+- **Conflict resolver**: a red banner shows any rebase, merge or cherry-pick in progress with **Continue / Skip / Abort**. The Conflicts tab shows each block side by side (and the base version on request), lets you take either side, both, or type the result, and labels the sides correctly during a rebase (where "ours" and "theirs" are swapped)
+- **Interactive rebase**: load the last N commits (or the commits not in a branch), drag to reorder, and pick / reword / squash / fixup / drop each one. Loom previews the resulting history before it runs and warns if the commits are already on GitHub
+
+**Pull requests**
+- When your current branch is on GitHub and isn't the default branch, the footer offers **⇄ Open pull request**
+- The Pull requests tab previews the commits and changed files, warns about unpushed commits, unrelated histories or a base that moved on (with one-click fixes), and creates the PR (optionally as a draft)
+- Lists open PRs with **Merge** (merge commit, squash or rebase, optionally deleting the branch), **Close** and **View**
+- Without a token, **Open on GitHub instead** opens GitHub's compare page
+
+**Branches and workspace**
+- **Branches tab**: ahead/behind counts, last commit, *merged*, *stale* and *deleted on GitHub* badges, one-click **Delete N merged** cleanup, and delete locally or on GitHub
+- **Repo rail**: every repo you open joins your workspace. Switch with one click; the status dot shows clean (green), changes (yellow), conflict (red) or missing (grey). Right-click for Fetch, Pull, Copy path, Remove
+- **Workspace dashboard**: a card per repo with branch, ↑/↓, uncommitted count and last commit; filter (changes, behind, ahead, conflicts, problems) and sort; **Fetch all**, **Pull all clean** (fast-forward only) and batch fetch for selected repos
+- Each repo remembers its tab, commit-message draft and open diff when you switch away and back
+- The command palette (`Ctrl/Cmd + K`) also finds branches to switch to, repos to open and changed files
 
 **Read-only file viewer**
 - Click any file in the Tree tab to open it in a mini viewer
@@ -34,8 +55,8 @@ Loom is a single Python file plus a single HTML page. It runs on your own machin
 - Private repos and higher rate limits work with a token
 
 **Push over HTTPS safely**
-- Set `origin` from the page and push with a personal access token
-- The token is sent to git for that single push only. It is never written to `.git/config` or to disk
+- Set `origin` from the page and paste a personal access token once per session
+- The token is used for Fetch, Pull, Push, Sync and pull requests. It is passed to git for each command as a one-shot header, kept only in the page's memory, and never written to `.git/config` or to disk
 
 **Folder picker**
 - A **Browse** button sits next to every path box (open a repo, compare with another folder). It pops up a mini file explorer: click folders to move around, use **Up**, **⌂** (home) or type a path, tick **hidden** to see dot-folders, then press **Select**
@@ -130,15 +151,31 @@ Open a new terminal and `loom` works. If you move the `loom` folder, run the com
 3. Type a commit message and press **Commit**.
 4. Press **Push**.
 
+### "My push was rejected"
+You made the repo on GitHub (with a README, licence or .gitignore), then tried to push your local project. Git refuses because GitHub has a commit you don't.
+
+Press **⇅ Sync**. Loom fetches, replays your commits on top of GitHub's (`git rebase`), and pushes. If both sides changed the same lines, it stops and opens the **Conflicts** tab: pick a side for each block, **Save**, then **Continue**, then Sync again. **Abort** in the red banner always puts things back.
+
+### Open and merge a pull request
+1. Create a branch in the sidebar (`+`), commit, and push (or Sync).
+2. Click **⇄ Open pull request** in the footer (or the **Pull requests** tab).
+3. Check the preview, edit the title and description, and press **Create pull request**.
+4. Merge it from the same tab when it's ready, or on GitHub.
+
+The token needs **Contents: Read and write** and **Pull requests: Read and write** for the repository.
+
+### Clean up commits before a PR
+Open the **Rebase** tab, load the last few commits, then squash the "wip" ones, reword messages or drop experiments. If those commits were already pushed, use **Force push (with lease)** from the Sync tab afterwards.
+
 ### Map a GitHub repo
 Paste a GitHub link into the top box, or drag the link onto the page. Then use the **Tree** tab to browse, click a file to read it, or open the **Graph** tab to see its recent commits.
 
 The remote graph shows the history of one branch (the one in the link, or the default branch), up to 100 commits, with branch and tag labels. The local graph shows all branches.
 
 ### Push over HTTPS
-1. On GitHub go to *Settings → Developer settings → Personal access tokens* and create a fine-grained token with **Contents: Read and write** for your repo.
+1. On GitHub go to *Settings → Developer settings → Personal access tokens* and create a fine-grained token with **Contents: Read and write** (and **Pull requests: Read and write** for PRs) for your repo.
 2. In Loom's **Remote** box paste `https://github.com/you/repo.git` and press **Set**.
-3. Paste the token in the token box and press **Push**.
+3. Paste the token in the token box and press **Push** or **⇅ Sync**. The first push sets the upstream branch for you.
 
 To skip pasting the token each time, run this once in a terminal and push once from there. Loom's normal **Push** button then works:
 
@@ -158,6 +195,12 @@ git config --global credential.helper store
 | `Alt + G` | Graph tab |
 | `Alt + T` | Tree tab |
 | `Alt + R` | Reflog tab |
+| `Alt + Y` | Sync with GitHub |
+| `Alt + U` | Pull requests tab |
+| `Alt + B` | Branches tab |
+| `Alt + I` | Interactive rebase tab |
+| `Alt + X` | Conflicts tab |
+| `Alt + W` | Workspace overview |
 | `Alt + Z` | Toggle Zen mode |
 | `Alt + M` | Toggle light / dark |
 | `Alt + H` | Help |
@@ -174,7 +217,9 @@ Loom is meant for use on your own machine.
 - Every API call needs a random per-run token, sent in the `X-Loom-Token` header.
 - The local file viewer only reads files inside the repo folder you opened. Paths that escape it are refused.
 - The Browse picker only lists names of folders and files (never contents), and needs the same token.
-- Tokens you paste are used for one request and are not stored or logged. They are redacted from command output.
+- Tokens you paste stay in the page's memory, are sent only with the request that needs them, and are never stored or logged. They are redacted from command output.
+- The conflict resolver and hunk staging only write inside the opened repo, and the resolver refuses to save if the file changed on disk since you opened it.
+- Commands that would open an editor (rebase continue, merges, squash) run with a no-op editor, so nothing hangs waiting for a terminal.
 
 Keep in mind that the command bar runs git commands as you, with the same power as your terminal. Do not expose Loom to a network or put it behind a public proxy.
 
@@ -199,6 +244,13 @@ All routes live under `/api/` and require the token header.
 | `POST /api/remote` | Map a GitHub repo (file list) |
 | `POST /api/remote_graph` | Commit graph of a GitHub repo |
 | `POST /api/remote_file` | Read a GitHub file for the viewer |
+| `POST /api/state` | Rebase / merge / cherry-pick in progress, and conflicted files |
+| `POST /api/sync` | Fetch, rebase or merge onto the remote, then push |
+| `POST /api/conflict_file`, `/api/resolve` | Read a conflicted file as blocks; save the result and stage it |
+| `POST /api/branches_info` | Branch health (ahead/behind, merged, stale, gone) |
+| `POST /api/repos_status` | Quick status of many repos for the workspace |
+| `POST /api/rebase_plan`, `/api/rebase_run` | Interactive rebase |
+| `POST /api/gh/info`, `/api/gh/pr_preview`, `/api/gh/pr_create`, `/api/gh/pr_merge`, `/api/gh/pr_close` | Pull requests |
 
 ## Contributing
 
