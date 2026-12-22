@@ -158,6 +158,7 @@ SIMPLE = {
     "status": ["status", "--porcelain=v1", "-b"],
     "log": ["log", "--graph", "--oneline", "--decorate", "--all", "-n", "60"],
     "branches": ["branch", "--format=%(HEAD)|%(refname:short)"],
+    "remote_branches": ["for-each-ref", "--format=%(refname)", "refs/remotes"],
     "add_all": ["add", "-A"],
     "fetch": ["fetch", "--all", "--prune"],
     "pull": ["pull"],
@@ -767,7 +768,70 @@ def branches_info(r: BInfo):
                     "merged": n in merged and n != dflt, "stale": age > r.stale_days, "default": n == dflt})
     rem = run_git(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin"], cwd)["stdout"].split()
     return {"default": dflt, "branches": out,
-            "remote": [x[7:] for x in rem if x.startswith("origin/") and x != "origin/HEAD"]}
+            "remote": [x[7:] for x in rem if x.startswith("origin/") and x != "origin/HEAD"],
+            "remote_only": remote_only_branches(cwd, dflt, {b["name"] for b in out}, merged_base(cwd, dflt))}
+
+
+def merged_base(cwd, dflt):
+    """What 'already in the default branch' is measured against: GitHub's copy
+    if we have it (it's what collaborators see), else the local branch."""
+    if dflt and has_ref(cwd, "origin/" + dflt):
+        return "origin/" + dflt
+    return dflt if dflt and has_ref(cwd, dflt) else ""
+
+
+def remote_only_branches(cwd, dflt, local, base):
+    """Branches that exist on a remote (e.g. a collaborator pushed them) but
+    have no local branch yet. Run Fetch to discover new ones."""
+    fmt = "%(refname)%1f%(committerdate:unix)%1f%(committerdate:relative)%1f%(authorname)%1f%(contents:subject)"
+    res = run_git(["for-each-ref", "--sort=-committerdate", "--format=" + fmt, "refs/remotes"], cwd)
+    out = []
+    for line in filter(None, res["stdout"].split("\n")):
+        ref, ts, rel, who, subj = (line.split("\x1f") + [""] * 5)[:5]
+        short = ref[len("refs/remotes/"):]
+        remote, _, name = short.partition("/")
+        if not name or name == "HEAD" or name in local or (remote == "origin" and name == dflt):
+            continue
+        ahead = behind = 0
+        if base:
+            c = run_git(["rev-list", "--left-right", "--count", f"{base}...{short}"], cwd)["stdout"].split()
+            if len(c) == 2:
+                behind, ahead = int(c[0]), int(c[1])
+        out.append({"name": name, "ref": short, "remote": remote, "when": rel, "author": who, "subject": subj,
+                    "ahead": ahead, "behind": behind, "merged": bool(base) and ahead == 0, "base": base})
+    return out
+
+
+class Review(BaseModel):
+    path: str
+    ref: str
+
+
+@app.post("/api/branch_review")
+def branch_review(r: Review):
+    """Everything a branch adds compared with the default branch: its commits
+    and the combined change (three-dot diff from where it forked)."""
+    cwd = repo_dir(r.path)
+    if not re.match(r"^[\w./-]+$", r.ref) or r.ref.startswith("-") or ".." in r.ref:
+        raise HTTPException(400, "bad branch name")
+    if not has_ref(cwd, r.ref):
+        raise HTTPException(404, f"{r.ref} not found. Try Fetch first.")
+    dflt = default_branch(cwd)
+    base = merged_base(cwd, dflt)
+    if not base:
+        raise HTTPException(400, "no default branch to compare with")
+    log = run_git(["log", "--format=%h%x1f%an%x1f%ar%x1f%s", f"{base}..{r.ref}"], cwd)["stdout"]
+    commits = [dict(zip(("h", "a", "t", "s"), l.split("\x1f"))) for l in log.split("\n") if l]
+    stat = run_git(["diff", "--numstat", f"{base}...{r.ref}"], cwd)["stdout"]
+    files = []
+    for l in filter(None, stat.split("\n")):
+        a, d, f = (l.split("\t") + ["", "", ""])[:3]
+        files.append({"file": f, "add": int(a) if a.isdigit() else None, "del": int(d) if d.isdigit() else None})
+    diff = run_git(["diff", "--no-color", f"{base}...{r.ref}"], cwd, 60)["stdout"]
+    cut = len(diff) > 600_000
+    behind = run_git(["rev-list", "--count", f"{r.ref}..{base}"], cwd)["stdout"].strip()
+    return {"ref": r.ref, "base": base, "commits": commits, "files": files,
+            "diff": diff[:600_000], "truncated": cut, "behind": int(behind or 0)}
 
 
 # ---- Workspace: many repos at a glance -------------------------------------------

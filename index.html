@@ -303,6 +303,13 @@ footer .chip{cursor:pointer;color:var(--ac2)}footer .chip:hover{text-decoration:
 .tpn{font-size:12px;font-weight:600;line-height:1.2}.tpn small{display:block;font-weight:400;color:var(--text-muted);font-size:11px}
 input.hue{width:150px;accent-color:oklch(.65 .15 var(--h))}
 input[type=color]{width:38px;height:26px;padding:0 2px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--bg-inset)}
+.rbh{margin:8px 0 2px;font:600 10.5px var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.it.rb{color:var(--text-secondary)}.it.rb:hover{color:var(--accent)}
+.bth{margin:18px 0 6px;font-size:13px}.bth small{font-weight:400;margin-left:6px}
+.rv .box{margin:10px 0}.rvc{padding:3px 0;font-size:13px}.rvc code{color:var(--accent);margin-right:6px}.rvf{padding:2px 0;font:12.5px var(--font-mono)}.rvf a{color:var(--info)}
+.rv .dh{margin:12px 0}
+.glegend{display:flex;gap:14px;flex-wrap:wrap;padding:4px 2px 8px;font:12px var(--font-mono);color:var(--text-secondary)}.glegend .lg{display:flex;align-items:center;gap:6px}.glegend i{width:10px;height:10px;border-radius:50%}
+.gs .gref{font-weight:700}
 </style>
 <script>/* apply the last theme before first paint */try{const b=JSON.parse(localStorage.loomBoot||"null"),r=document.documentElement;if(b){for(const k in b.v)r.style.setProperty(k,b.v[k]);for(const k in b.d)if(k!="hidden")r.dataset[k]=b.d[k];r.classList.add(...b.c)}}catch(e){}document.documentElement.classList.add("js")</script>
 </head>
@@ -652,17 +659,21 @@ async function refresh1(){
   const at=path,s=await api("status");if(at!==path)return;
   if(s.exit_code){st={};render();renderOp();if(!rmap&&tab!="workspace")view((s.stderr.trim()||"Not a git repo")+"\n\nTip: hit Init to create one here.");return}
   parse(s.stdout);addRepo(path);
-  const [b,l,o,op]=await Promise.all([api("branches"),api("log"),api("origin"),post("/api/state",{path}).catch(()=>null)]);
+  const [b,l,o,op,rb]=await Promise.all([api("branches"),api("log"),api("origin"),post("/api/state",{path}).catch(()=>null),api("remote_branches")]);
   if(at!==path)return;
   if(!o.exit_code&&document.activeElement!=$("#rurl"))$("#rurl").value=o.stdout.trim();
   st.branches=b.stdout.split("\n").filter(Boolean).map(x=>({cur:x[0]=="*",name:x.slice(2)}));
+  {const local=new Set(st.branches.map(x=>x.name)),seen=new Set();
+   st.remote=(rb&&!rb.exit_code?rb.stdout:"").split("\n").filter(Boolean).map(r=>r.replace(/^refs\/remotes\//,"")).filter(r=>!r.endsWith("/HEAD")&&r.includes("/"))
+     .map(r=>({ref:r,name:r.slice(r.indexOf("/")+1)})).filter(r=>!local.has(r.name)&&r.name!=dflt[path]&&!seen.has(r.name)&&seen.add(r.name))}
   st.log=l.stdout;st.op=op;st.hasOrigin=!o.exit_code;render();renderOp();
   if(!(path in dflt)&&(dflt[at]="",1))post("/api/branches_info",{path}).then(j=>{dflt[at]=j.default;render()}).catch(()=>{dflt[at]=""});
   if(tab=="graph"&&!rmap&&st.log!==lastLog)showGraph();lastLog=st.log;
 }
 let lastBr,lastBrP;
 function render(){
-  $("#branches").innerHTML=(st.branches||[]).map(b=>'<div class="it'+(b.cur?" on":"")+'" data-b="'+esc(b.name)+'">'+(b.cur?"●":"○")+" "+esc(b.name)+"</div>").join("")||'<div class="dim">—</div>';
+  $("#branches").innerHTML=((st.branches||[]).map(b=>'<div class="it'+(b.cur?" on":"")+'" data-b="'+esc(b.name)+'">'+(b.cur?"●":"○")+" "+esc(b.name)+"</div>").join("")||'<div class="dim">—</div>')
+    +((st.remote||[]).length?'<div class="rbh">On GitHub only</div>'+st.remote.map(r=>'<div class="it rb" data-rb-co="'+esc(r.name)+'" title="'+esc(r.ref)+' exists on GitHub only. Click to check it out here.">☁ '+esc(r.name)+"</div>").join(""):"");
   $("#files").innerHTML=(st.files||[]).map((f,i)=>{
     const staged=f.x!=" "&&f.x!="?",b=f.x=="?"?"U":(staged?f.x:f.y);
     return '<div draggable="true" class="it'+fx(f)+'" data-i="'+i+'"><span class="bd b'+b+'">'+b+'</span><span class="fn">'+esc(f.name)+'</span><button class="mini" data-s="'+i+'">'+(staged?"−":"+")+"</button></div>"}).join("")||'<div class="dim">working tree clean</div>';
@@ -678,7 +689,10 @@ function render(){
 }
 const tick=()=>{const e=$("#clk");if(e)e.textContent=new Date().toLocaleTimeString()};setInterval(tick,1000);
 
-$("#branches").onclick=e=>{const b=e.target.closest("[data-b]");if(b)act("switch",{branch:b.dataset.b})};
+$("#branches").onclick=e=>{const c=e.target.closest("[data-rb-co]");if(c){checkoutRemote(c.dataset.rbCo);return}const b=e.target.closest("[data-b]");if(b)act("switch",{branch:b.dataset.b})};
+async function checkoutRemote(name){
+  if((st.files||[]).length&&!confirmD("You have uncommitted changes. Check out "+name+" anyway? Git refuses if they would be overwritten; Stash first to be safe."))return;
+  const r=await act("switch",{branch:name});if(r&&!r.exit_code)toast("Checked out "+name+". It now tracks the GitHub branch, so Pull gets your collaborator's new commits.","ok")}
 $("#files").onclick=async e=>{
   const s=e.target.closest("[data-s]"),it=e.target.closest("[data-i]");if(!it)return;
   const f=st.files[+it.dataset.i],staged=f.x!=" "&&f.x!="?";
@@ -825,6 +839,31 @@ $("#fvc").onclick=()=>copyMorph($("#fvc"),fvText);
 const col=l=>"var(--graph-lane-"+(l%6+1)+")";
 const ago=iso=>{const s=(Date.now()-new Date(iso))/1000;if(!(s>=0))return"";const u=[[31536000,"year"],[2592000,"month"],[604800,"week"],[86400,"day"],[3600,"hour"],[60,"minute"]];
   for(const[n,w]of u)if(s>=n){const k=Math.floor(s/n);return k+" "+w+(k>1?"s":"")+" ago"}return"just now"};
+/* Lanes: the default branch is a straight line on the left (its first-parent
+   chain). Every other branch gets its own lane from its tip down to the commit
+   it forked from, so a branch shows up even when it is only ahead of main. */
+function layoutLanes(cs,dn){
+  const n=cs.length,idx={},lane=new Array(n).fill(null),end=[Infinity],names=[[dn||""]],main=new Set();
+  cs.forEach((c,i)=>idx[c.h]=i);
+  const refs=c=>(c.d||"").split(", ").filter(Boolean).map(x=>x.replace(/^HEAD -> /,""));
+  const defs=dn?[dn,"origin/"+dn]:["main","master","origin/main","origin/master"];
+  let tips=cs.map((c,i)=>refs(c).some(r=>defs.includes(r))?i:-1).filter(i=>i>=0);
+  if(!tips.length){const h=cs.findIndex(c=>/(^|, )HEAD/.test(c.d||""));tips=[h<0?0:h]}
+  if(!names[0][0])names[0]=[(refs(cs[tips[0]])[0]||"").replace(/^origin\//,"")];
+  for(const t of tips){let k=t;while(k!=null&&!main.has(k)){main.add(k);lane[k]=0;k=idx[cs[k].p[0]]}}
+  const claim=(from,startRow,label)=>{   // a lane for the chain starting at row `from`, free from `startRow` on
+    let l=1;while(end[l]!=null&&end[l]>=startRow)l++;
+    let k=from,last=from;
+    while(true){lane[k]=l;last=k;const p=idx[cs[k].p[0]];if(p==null)break;if(lane[p]!=null){last=p;break}k=p}
+    end[l]=last;
+    {const r=refs(cs[from]).filter(x=>!/^tag: /.test(x)&&x!="HEAD"&&!/\/HEAD$/.test(x)),loc=r.find(x=>!x.includes("/"));
+      (names[l]=names[l]||[]).push(loc||(r[0]?r[0].slice(r[0].indexOf("/")+1):"")||label||"branch")}};
+  for(let i=0;i<n;i++){
+    if(lane[i]==null)claim(i,i);
+    cs[i].p.slice(1).forEach(q=>{const j=idx[q];if(j!=null&&lane[j]==null){const m=(cs[i].s||"").match(/^Merge (?:branch|pull request #\d+ from) '?([^'\s]+)/);claim(j,i,m?m[1].replace(/^[^/]+\/(?=.*\/)/,""):"merged branch")}});
+  }
+  return{lane,idx,max:Math.max(0,...lane),names};
+}
 async function showGraph(){
   let cs;
   if(rmap){
@@ -839,19 +878,23 @@ async function showGraph(){
     const r=await api("graphlog");if(r.exit_code||!r.stdout.trim()){view(r.stderr||"No commits yet");return}
     cs=r.stdout.split("\n").filter(Boolean).map(l=>{const [h,p,d,s,a,t]=l.split("\x1f");return{h,p:p?p.split(" "):[],d,s,a,t}});
   }
-  const idx={};cs.forEach((c,i)=>idx[c.h]=i);let lanes=[],mx=0;
-  cs.forEach(c=>{let i=lanes.indexOf(c.h);if(i<0){i=lanes.indexOf(null);if(i<0)i=lanes.length}
-    lanes.forEach((x,j)=>{if(x===c.h&&j!=i)lanes[j]=null});c.l=i;lanes[i]=c.p[0]||null;
-    c.p.slice(1).forEach(q=>{if(!lanes.includes(q)){let j=lanes.indexOf(null);if(j<0)j=lanes.length;lanes[j]=q}});mx=Math.max(mx,i)});
+  const L=layoutLanes(cs,(rmap?rmap.branch:dflt[path])||""),lane=L.lane,mx=L.max;
   const RH=34,X=l=>16+l*22,Y=i=>20+i*RH,tx=X(mx)+26;let ed="",nd="";
-  cs.forEach((c,i)=>c.p.forEach(q=>{const j=idx[q];if(j==null)return;const P=cs[j],m=(Y(i)+Y(j))/2;
-    ed+='<path class="ed" pathLength="1" data-ln="'+Math.max(c.l,P.l)+'" style="animation-delay:'+i*40+'ms;stroke:'+col(Math.max(c.l,P.l))+';color:'+col(Math.max(c.l,P.l))+'" d="M'+X(c.l)+" "+Y(i)+"C"+X(c.l)+" "+m+","+X(P.l)+" "+m+","+X(P.l)+" "+Y(j)+'"/>'}));
-  cs.forEach((c,i)=>{const refs=(c.d||"").split(", ").filter(Boolean),tg=refs.filter(x=>x.startsWith("tag: ")).map(x=>x.slice(5)),br=refs.filter(x=>!x.startsWith("tag: ")).map(x=>x.replace("HEAD -> ","⎇ "));
-    const cx=X(c.l),cy=Y(i);
-    nd+='<g class="nd" data-ln="'+c.l+'" style="animation-delay:'+i*40+'ms" data-m="'+esc(c.s+" — "+c.a+", "+c.t)+'"><circle class="ring" cx="'+cx+'" cy="'+cy+'" r="5" style="stroke:'+col(c.l)+'"/><circle cx="'+cx+'" cy="'+cy+'" r="5" style="fill:'+col(c.l)+'"/>'
+  cs.forEach((c,i)=>c.p.forEach((q,k)=>{const j=L.idx[q];if(j==null)return;const li=lane[i],lj=lane[j],ln=li==0?lj:li,xi=X(li),xj=X(lj),yi=Y(i),yj=Y(j);
+    // same lane: straight; a branch's first commit: down its own lane, then curve into where it forked;
+    // a merge: curve out of the merge commit into the merged branch's lane, then down
+    const d=li==lj?"M"+xi+" "+yi+"L"+xj+" "+yj
+      :k==0?"M"+xi+" "+yi+"L"+xi+" "+(yj-RH)+"C"+xi+" "+(yj-RH/2)+","+xj+" "+(yj-RH/2)+","+xj+" "+yj
+      :"M"+xi+" "+yi+"C"+xi+" "+(yi+RH/2)+","+xj+" "+(yi+RH/2)+","+xj+" "+(yi+RH)+"L"+xj+" "+yj;
+    ed+='<path class="ed" pathLength="1" data-ln="'+ln+'" style="animation-delay:'+i*40+'ms;stroke:'+col(ln)+';color:'+col(ln)+'" d="'+d+'"/>'}));
+  cs.forEach((c,i)=>{const refs=(c.d||"").split(", ").filter(Boolean),tg=refs.filter(x=>x.startsWith("tag: ")).map(x=>x.slice(5)),br=refs.filter(x=>!x.startsWith("tag: ")&&x!="HEAD"&&!/\/HEAD$/.test(x)).map(x=>x.replace("HEAD -> ","⎇ "));
+    const cx=X(lane[i]),cy=Y(i),lc=col(lane[i]);
+    nd+='<g class="nd" data-ln="'+lane[i]+'" style="animation-delay:'+i*40+'ms" data-m="'+esc(c.s+" — "+c.a+", "+c.t)+'"><circle class="ring" cx="'+cx+'" cy="'+cy+'" r="5" style="stroke:'+lc+'"/><circle cx="'+cx+'" cy="'+cy+'" r="5" style="fill:'+lc+'"/>'
       +(tg.length?'<g transform="translate('+(cx+9)+","+(cy-9)+')" fill="none" style="stroke:var(--warning)" stroke-width="1.5"><circle r="3.5"/><circle cx="4" r="3.5"/></g>':"")
-      +'<text x="'+tx+'" y="'+(cy+4)+'"><tspan style="fill:var(--text-muted)">'+c.h.slice(0,7)+"  </tspan>"+esc(c.s.slice(0,60))+'<tspan style="fill:var(--info)">'+esc(br.map(x=>"  "+x).join(""))+'</tspan><tspan style="fill:var(--warning)">'+esc(tg.map(x=>"  ⌘ "+x).join(""))+"</tspan></text></g>"});
-  $("#view").innerHTML='<svg class="gs" width="'+(tx+560)+'" height="'+(cs.length*RH+30)+'">'+ed+nd+"</svg>";
+      +'<text x="'+tx+'" y="'+(cy+4)+'"><tspan style="fill:var(--text-muted)">'+c.h.slice(0,7)+"  </tspan>"+esc(c.s.slice(0,60))
+      +br.map(x=>'<tspan class="gref" style="fill:'+lc+'">  '+esc(x)+"</tspan>").join("")+'<tspan style="fill:var(--warning)">'+esc(tg.map(x=>"  ⌘ "+x).join(""))+"</tspan></text></g>"});
+  const leg=L.names.flatMap((ns,l)=>(ns||[]).filter(Boolean).map(n=>'<span class="lg"><i style="background:'+col(l)+'"></i>'+esc(n)+"</span>")).join("");
+  $("#view").innerHTML=(L.max?'<div class="glegend">'+leg+"</div>":"")+'<svg class="gs" width="'+(tx+560)+'" height="'+(cs.length*RH+30)+'">'+ed+nd+"</svg>";
 }
 const wh=$("#whisper");
 $("#view").addEventListener("mouseover",e=>{const g=e.target.closest("[data-m]");wh.textContent=g?g.dataset.m:"";wh.style.opacity=g?1:0});
@@ -1259,7 +1302,10 @@ $("#view").addEventListener("input",e=>{if(tab!="conflicts")return;const b=e.tar
    ===================================================================== */
 let gi=null;
 const human=b=>b.replace(/^(feat|feature|fix|bugfix|hotfix|chore)[\/-]/i,"").replace(/[-_\/]+/g," ").replace(/^./,c=>c.toUpperCase());
+let prWant=null;
+function openPR(name){prWant=name;setTab("pr")}
 async function showPR(head){
+  head=head||prWant;prWant=null;
   if(rmap||!path){view("Open a local repo first.");return}
   view("Loading pull requests from GitHub…");
   try{gi=await post("/api/gh/info",{path,token:tok()})}
@@ -1328,11 +1374,11 @@ async function showBranches(){
   if(rmap||!path){view("Open a local repo first.");return}
   let j;try{j=await post("/api/branches_info",{path,stale_days:+(localStorage.loomStale||30)})}catch(e){view("✗ "+e.message);return}
   if(tab!="branches")return;dflt[path]=j.default;
-  const merged=j.branches.filter(b=>b.merged&&!b.current);
-  $("#view").innerHTML='<div class="pane"><div class="wsum"><b>'+j.branches.length+' branches</b><span class="pill">default: '+esc(j.default||"?")+"</span>"
-    +'<span class="pill g">'+merged.length+' merged</span><span class="pill y">'+j.branches.filter(b=>b.stale).length+" stale</span><span class=\"pill r\">"+j.branches.filter(b=>b.gone).length+' gone on GitHub</span><span class="sp"></span>'
+  const merged=j.branches.filter(b=>b.merged&&!b.current),ro=j.remote_only||[];
+  $("#view").innerHTML='<div class="pane"><div class="wsum"><b>'+j.branches.length+" branch"+(j.branches.length==1?"":"es")+'</b><span class="pill">default: '+esc(j.default||"?")+"</span>"
+    +(ro.length?'<span class="pill b">'+ro.length+" on GitHub only</span>":"")+'<span class="pill g">'+merged.length+' merged</span><span class="pill y">'+j.branches.filter(b=>b.stale).length+" stale</span><span class=\"pill r\">"+j.branches.filter(b=>b.gone).length+' gone on GitHub</span><span class="sp"></span>'
     +'<label class="dim">stale after <input id="sd" type="number" min="1" value="'+(localStorage.loomStale||30)+'" style="width:64px"> days</label>'
-    +'<button class="btn" id="dm"'+(merged.length?"":" disabled")+">🧹 Delete "+merged.length+" merged</button></div>"
+    +'<button class="btn" id="bfetch" title="Ask GitHub for new branches and commits">⇣ Fetch</button><button class="btn" id="dm"'+(merged.length?"":" disabled")+">🧹 Delete "+merged.length+" merged</button></div>"
     +'<table class="bt"><tr><th>Branch</th><th>GitHub</th><th>Last commit</th><th></th></tr>'
     +j.branches.map(b=>"<tr><td>"+(b.current?"● ":"")+"<b>"+esc(b.name)+"</b>"+(b.default?'<span class="pill b">default</span>':"")+(b.merged?'<span class="pill g">merged</span>':"")+(b.stale?'<span class="pill y">stale</span>':"")+"</td>"
       +"<td>"+(b.gone?'<span class="pill r">deleted on GitHub</span>':b.upstream?esc(b.upstream)+(b.ahead?' <span class="pill b">↑'+b.ahead+"</span>":"")+(b.behind?' <span class="pill y">↓'+b.behind+"</span>":"")+(!b.ahead&&!b.behind?' <span class="pill g">in sync</span>':""):'<span class="pill">local only</span>')+"</td>"
@@ -1341,12 +1387,49 @@ async function showBranches(){
       +(!b.default&&!b.gone?'<button class="btn ghost" data-ba="pr">PR</button>':"")
       +(b.upstream&&!b.gone&&!b.default?'<button class="btn ghost" data-ba="delr" title="Delete it on GitHub">Delete on GitHub</button>':"")
       +(b.current||b.default?"":'<button class="btn ghost" data-ba="del">Delete</button>')+"</td></tr>").join("")+"</table>"
+    +(ro.length?'<h4 class="bth">On GitHub only <small class="dim">pushed by you or a collaborator, not checked out here yet</small></h4><table class="bt"><tr><th>Branch</th><th>Compared with '+esc(ro[0].base||j.default)+'</th><th>Last commit</th><th></th></tr>'
+      +ro.map(b=>'<tr><td>☁ <b>'+esc(b.name)+'</b><br><small class="dim">'+esc(b.ref)+"</small></td>"
+        +"<td>"+(b.merged?'<span class="pill g">nothing new</span>':'<span class="pill b">+'+b.ahead+" commit"+(b.ahead>1?"s":"")+"</span>")+(b.behind?' <span class="pill y">'+b.behind+" behind</span>":"")+"</td>"
+        +"<td>"+esc(b.when)+" · "+esc(b.author)+"<br><small>"+esc(b.subject.slice(0,70))+"</small></td>"
+        +'<td class="act" data-rbr="'+esc(b.name)+'" data-ref="'+esc(b.ref)+'"><button class="btn ghost" data-rba="review">Review</button><button class="btn ghost" data-rba="checkout">Check out</button>'
+        +(b.merged?"":'<button class="btn ghost" data-rba="pr">PR</button>')+"</td></tr>").join("")+"</table>"
+      :'<p class="dim" style="margin-top:10px">No branches on GitHub that you don\'t have here. A collaborator\'s new branch shows up after <b>Fetch</b>.</p>')
     +'<p class="dim" style="margin-top:8px">“Merged” means every commit is already in '+esc(j.default)+'. Branches merged with “squash” on GitHub don\'t show as merged; delete them by hand after checking. Deleting a local branch never touches GitHub unless you click “Delete on GitHub”.</p></div>';
   $("#sd").onchange=e=>{localStorage.loomStale=e.target.value;showBranches()};
+  $("#bfetch").onclick=async()=>{await act("fetch",tok()?{token:tok()}:{});showBranches()};
   $("#dm").onclick=async()=>{if(!confirmD("Delete these merged branches locally?\n\n"+merged.map(b=>b.name).join("\n")))return;for(const b of merged)await act("delete_branch",{branch:b.name});showBranches()};
 }
+async function showReview(ref){
+  let j;try{j=await post("/api/branch_review",{path,ref})}catch(e){toast("✗ "+e.message,"bad");return}
+  if(tab!="branches")return;const name=ref.slice(ref.indexOf("/")+1),d=splitFiles(j.diff);
+  const adds=j.files.reduce((n,f)=>n+(f.add||0),0),dels=j.files.reduce((n,f)=>n+(f.del||0),0);
+  let h='<div class="pane rv"><div class="wsum"><button class="btn ghost" id="rvback">← Branches</button><b>☁ '+esc(name)+'</b><span class="dim">compared with '+esc(j.base)+"</span>"
+    +'<span class="pill b">'+j.commits.length+" commit"+(j.commits.length!=1?"s":"")+'</span><span class="pill">'+j.files.length+" file"+(j.files.length!=1?"s":"")+'</span><span class="pill g">+'+adds+'</span><span class="pill r">−'+dels+"</span>"
+    +(j.behind?'<span class="pill y" title="'+esc(j.base)+' has moved on since this branch started">'+j.behind+" behind "+esc(j.base)+"</span>":"")
+    +'<span class="sp"></span><button class="btn" data-rvco="'+esc(name)+'">Check out</button><button class="btn pri" data-rvpr="'+esc(name)+'">Open pull request</button></div>'
+    +'<div class="box"><h4>Commits</h4>'+(j.commits.map(c=>'<div class="rvc"><code>'+esc(c.h)+"</code> "+esc(c.s)+' <small class="dim">'+esc(c.a)+" · "+esc(c.t)+"</small></div>").join("")||'<div class="dim">No commits that aren\'t already in '+esc(j.base)+".</div>")+"</div>"
+    +'<div class="box"><h4>Files changed</h4>'+j.files.map(f=>'<div class="rvf"><a href="#rvf-'+esc(f.file)+'">'+esc(f.file)+'</a> <span class="pill g">+'+(f.add??"bin")+'</span><span class="pill r">−'+(f.del??"bin")+"</span></div>").join("")+"</div>";
+  d.forEach(f=>{h+='<div class="dh" id="rvf-'+esc(f.file)+'"><div class="dhh"><b>'+esc(f.file)+"</b></div>";
+    if(!f.hunks.length)h+='<div class="dim" style="padding:6px 10px">'+esc(f.head.filter(x=>/^(Binary|new file|deleted file|rename)/.test(x)).join(" · ")||"No text changes")+"</div>";
+    f.hunks.forEach(hk=>{const m=hk[0].match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/)||[0,0,0];let o=+m[1],n=+m[2];
+      h+='<div class="dl nl"><i></i><i></i><span>'+esc(hk[0])+"</span></div>";
+      hk.slice(1).forEach(l=>{const t=l[0];let a="",b="",c="";if(t=="+"){b=n++;c="add"}else if(t=="-"){a=o++;c="del"}else if(t=="\\")c="nl";else{a=o++;b=n++}
+        h+='<div class="dl '+c+'"><i>'+a+"</i><i>"+b+"</i><span>"+esc(l)+"</span></div>"})});
+    h+="</div>"});
+  if(j.truncated)h+='<p class="dim">The diff is very large; only the first part is shown.</p>';
+  $("#view").innerHTML=h+"</div>";
+  $("#rvback").onclick=showBranches;
+  $("[data-rvco]").onclick=async()=>{await checkoutRemote(name);showBranches()};
+  $("[data-rvpr]").onclick=()=>{openPR(name)};
+}
+function splitFiles(t){const out=[];let cur=null;
+  for(const l of t.split("\n")){if(l.startsWith("diff --git ")){const m=l.match(/ b\/(.*)$/);cur={file:m?m[1]:l,lines:[]};out.push(cur)}else if(cur)cur.lines.push(l)}
+  return out.map(f=>({file:f.file,...splitDiff(f.lines.join("\n"))}))}
 $("#view").addEventListener("click",async e=>{
-  if(tab!="branches")return;const b=e.target.closest("[data-ba]");if(!b)return;
+  if(tab!="branches")return;
+  const rb=e.target.closest("[data-rba]");if(rb){const c=rb.closest("[data-rbr]"),k=rb.dataset.rba;
+    if(k=="review")showReview(c.dataset.ref);else if(k=="checkout"){await checkoutRemote(c.dataset.rbr);showBranches()}else{openPR(c.dataset.rbr)}return}
+  const b=e.target.closest("[data-ba]");if(!b)return;
   const n=b.closest("[data-br]").dataset.br,k=b.dataset.ba;
   if(k=="switch")await act("switch",{branch:n});
   else if(k=="pr"){setTab("pr");return}
