@@ -310,6 +310,45 @@ input[type=color]{width:38px;height:26px;padding:0 2px;border:1px solid var(--bo
 .rv .dh{margin:12px 0}
 .glegend{display:flex;gap:14px;flex-wrap:wrap;padding:4px 2px 8px;font:12px var(--font-mono);color:var(--text-secondary)}.glegend .lg{display:flex;align-items:center;gap:6px}.glegend i{width:10px;height:10px;border-radius:50%}
 .gs .gref{font-weight:700}
+/* ---- platform workflow ---- */
+.dlg{position:fixed;inset:0;z-index:12;background:var(--backdrop);display:flex;align-items:center;justify-content:center}
+.dlgb{width:min(620px,94vw);max-height:88vh;display:flex;flex-direction:column;background:var(--bg-elevated);border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-md)}
+.dlgb.wide{width:min(980px,96vw)}
+.dlgc{padding:12px 16px;overflow:auto;flex:1;min-height:0}.dlgc label{display:block;margin:10px 0 4px;font-size:12px;color:var(--dim)}.dlgc label.ck{display:inline-flex;gap:6px;align-items:center;margin:6px 12px 0 0;color:var(--tx)}
+.dlgc input:not([type=checkbox]),.dlgc select,.dlgc textarea{width:100%;box-sizing:border-box}
+.dlgf{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--bg-inset)}
+.btn.dgr{--k:var(--dg);background:var(--dg);border-color:var(--dg);color:#fff}
+.pill.ci{font-weight:600}
+.cib circle{stroke:var(--bg);stroke-width:1.5}.cib.success circle{fill:var(--success)}.cib.failure circle{fill:var(--dg)}.cib.pending circle{fill:var(--warning);animation:cipulse 1.2s ease-in-out infinite}
+@keyframes cipulse{50%{opacity:.35}}.no-anim .cib.pending circle{animation:none}
+.gs .nd[data-h]{cursor:pointer}
+.li.run,[data-iss],.li[data-hc]{cursor:pointer}.li.run:hover,[data-iss]:hover{border-color:var(--ac)}
+.stp{white-space:nowrap;margin-right:6px}.stp.r{color:var(--dg)}.stp.g{color:var(--success)}.stp.y{color:var(--warning)}
+.log{max-height:60vh;overflow:auto;font:12px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:calc(var(--radius-sm)*.7);margin-top:8px;padding:4px 0}
+.log div{padding:0 10px 0 56px;text-indent:-46px}.log i{display:inline-block;width:40px;margin-right:6px;text-align:right;color:var(--text-muted);font-style:normal;user-select:none;text-indent:0}
+.log .le{color:var(--dg);background:color-mix(in srgb,var(--dg) 12%,transparent)}.log .ls{color:var(--warning)}.log .lg{font-weight:600;color:var(--ac2)}
+.log .lt{outline:1px solid var(--dg);background:color-mix(in srgb,var(--dg) 22%,transparent)}.log .lq{background:color-mix(in srgb,var(--warning) 25%,transparent)}
+.log .flash{animation:lflash 1.4s ease-out}@keyframes lflash{0%{background:var(--dg);color:#fff}}
+.pt{border-collapse:collapse;width:100%;font:12px/1.45 var(--mono);margin:6px 0}.pt td{padding:0 6px;white-space:pre-wrap;word-break:break-word;vertical-align:top}
+.pt td:nth-child(-n+2){width:1%;color:var(--text-muted);text-align:right;user-select:none;white-space:nowrap}
+.pt tr[data-ln]{cursor:pointer}.pt tr[data-ln]:hover td{background:var(--hover-strong)}
+.pt tr.a td:last-child{color:var(--diff-add-text);background:color-mix(in srgb,var(--success) 10%,transparent)}.pt tr.d td:last-child{color:var(--diff-del-text);background:color-mix(in srgb,var(--dg) 10%,transparent)}
+.pt tr.h td{color:var(--ac2)}.pt tr.cm td{font-family:var(--font-ui);padding:6px 10px;background:var(--bg-elevated);border-left:3px solid var(--ac2)}.pt tr.cm.mine td{border-left-color:var(--warning)}
+details.pf{border-top:1px solid var(--line);padding:6px 0}details.pf summary{cursor:pointer}
+.mdb{white-space:pre-wrap;margin:8px 0;line-height:1.55}.mdb code,.cbody{font-family:var(--mono);font-size:12px}
+.cbody{white-space:pre-wrap;margin:0;color:var(--dim)}
+.li.talk{align-items:flex-start}.li.talk .fn{white-space:pre-wrap}
+.lbl{display:inline-block;font-size:11px;padding:0 7px;border-radius:var(--radius-pill);border:1px solid var(--lc);color:var(--tx);background:color-mix(in srgb,var(--lc) 22%,transparent);margin-right:4px}
+.tpls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tpl{text-align:left;font:inherit;color:var(--tx);background:var(--bg-inset);border:1px solid var(--line);border-radius:var(--radius-md);padding:10px;cursor:pointer}
+.tpl b{display:block}.tpl small{color:var(--dim)}.tpl.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.tpv{max-height:46vh;overflow:auto;font:12px/1.45 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:calc(var(--radius-sm)*.7);padding:10px;margin-top:8px;white-space:pre}
+.warnt{color:var(--warning)}
+.seg{display:inline-flex;gap:4px}
+.bl{border-collapse:collapse;width:100%;font:12px/1.5 var(--mono)}.bl td{padding:0 8px;white-space:pre;vertical-align:top}.bl tr.bf td{border-top:1px solid var(--line)}
+.bh{width:1%;white-space:nowrap;color:var(--dim);border-left:3px solid color-mix(in srgb,var(--ac) calc(var(--age)*100%),var(--line))}.bh[data-bc]{cursor:pointer}.bh[data-bc]:hover{color:var(--ac)}
+.bn{width:1%;text-align:right;color:var(--text-muted);user-select:none}
+.hsd{white-space:pre;font:12px/1.45 var(--mono);max-height:50vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:calc(var(--radius-sm)*.7);padding:8px;margin:4px 0 8px}
+@media (max-width:720px){.tpls{grid-template-columns:1fr}}
 </style>
 <script>/* apply the last theme before first paint */try{const b=JSON.parse(localStorage.loomBoot||"null"),r=document.documentElement;if(b){for(const k in b.v)r.style.setProperty(k,b.v[k]);for(const k in b.d)if(k!="hidden")r.dataset[k]=b.d[k];r.classList.add(...b.c)}}catch(e){}document.documentElement.classList.add("js")</script>
 </head>
@@ -317,7 +356,7 @@ input[type=color]{width:38px;height:26px;padding:0 2px;border:1px solid var(--bo
 <header>
 <div class="brand"><img id="logo" src="data:image/png;base64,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" alt="Loom logo"></div>
 <div class="hr"><span class="tag"><b>Git &amp; GitHub, made easy.</b><br>Stage, commit, branch and push from one screen, and map any repo as a tree.</span>
-<form id="open"><input id="path" placeholder="/path/to/repo  or  https://github.com/owner/repo"><button type="button" class="btn pick" data-for="path" title="Browse folders">📁 Browse</button><button class="btn pri">Open</button></form>
+<form id="open"><input id="path" placeholder="/path/to/repo  or  https://github.com/owner/repo"><button type="button" class="btn pick" data-for="path" title="Browse folders">📁 Browse</button><button class="btn pri">Open</button><button type="button" class="btn" id="clb" title="Clone a repo from GitHub or any git URL">⤓ Clone</button></form>
 <select id="theme" title="Theme"></select>
 <button class="btn ghost" id="mode" title="Light / dark">☀</button><button class="btn ghost" id="setb" title="Settings (Ctrl+,)">⚙</button><button class="btn" id="helpb" style="--k:#6366f1">? Help</button></div>
 </header>
@@ -329,7 +368,7 @@ input[type=color]{width:38px;height:26px;padding:0 2px;border:1px solid var(--bo
 <h3><i class="dot" style="--c:var(--ac2)"></i>Files</h3><div id="files"></div>
 </aside>
 <section class="panel">
-<div class="tabs"><button data-t="diff" class="on">Diff</button><button data-t="graph">Graph</button><button data-t="tree">Tree</button><button data-t="reflog">Reflog</button><button data-t="compare">Compare</button><span class="tsep"></span><button data-t="sync">Sync</button><button data-t="pr">Pull requests</button><button data-t="branches">Branches</button><button data-t="rebase">Rebase</button><button data-t="conflicts" id="tconf" class="warn" hidden>Conflicts</button><button data-t="workspace">Workspace</button><button class="btn ghost" id="cpt" style="margin-left:auto">Copy tree</button></div>
+<div class="tabs"><button data-t="diff" class="on">Diff</button><button data-t="graph">Graph</button><button data-t="tree">Tree</button><button data-t="reflog">Reflog</button><button data-t="compare">Compare</button><span class="tsep"></span><button data-t="sync">Sync</button><button data-t="pr">Pull requests</button><button data-t="branches">Branches</button><button data-t="rebase">Rebase</button><button data-t="conflicts" id="tconf" class="warn" hidden>Conflicts</button><button data-t="workspace">Workspace</button><span class="tsep"></span><button data-t="actions" title="GitHub Actions: runs, logs, re-run, approvals">Actions</button><button data-t="issues">Issues</button><button data-t="releases" title="Tags and GitHub releases">Releases</button><button data-t="history" title="Blame and file history">History</button><button data-t="stashes">Stashes</button><button class="btn ghost" id="cpt" style="margin-left:auto">Copy tree</button></div>
 <div id="opbar" hidden></div>
 <pre id="view">Paste a folder path above to open a local repo, or a GitHub link
 (or drag one onto this page) to see it as a tree.
@@ -345,6 +384,7 @@ Press ? for help.</pre>
 <button class="btn" data-a="pull" title="git pull --rebase --autostash">Pull</button><button class="btn pri" data-a="push">Push</button>
 <button class="btn pri" data-a="sync" title="Fetch, put GitHub's new commits under yours, then push. Fixes 'rejected (fetch first)'.">⇅ Sync</button>
 <button class="btn" data-a="stash">Stash</button><button class="btn" data-a="stash_pop">Pop</button>
+<button class="btn ghost" id="amb" title="Add staged changes to the last commit, or reword it with the message above (git commit --amend)">Amend</button><button class="btn ghost" id="undob" title="Undo the last commit and keep its changes staged (git reset --soft HEAD~1)">Undo commit</button><button class="btn ghost" data-go="stashes" title="All stashes: preview, apply, drop">Stashes…</button>
 </div>
 <h3><i class="dot" style="--c:var(--ac2)"></i>Remote · HTTPS</h3>
 <form class="row" id="rmf"><input id="rurl" placeholder="https://github.com/you/repo.git"><button class="btn" style="--k:#0d9488">Set</button></form>
@@ -373,6 +413,14 @@ Press ? for help.</pre>
 <p>If both sides changed the same lines, a red banner appears. Open <b>Conflicts</b>, pick a side (or both, or type the result) for each block, <b>Save</b>, then <b>Continue</b>. <b>Abort</b> puts everything back. During a rebase, “ours” is the branch you're rebasing onto and “theirs” is your own commit; Loom labels them in plain words.</p>
 <h4>Pull requests</h4>
 <p>Push a branch, then click <b>⇄ Open pull request</b> in the footer or open the <b>Pull requests</b> tab. You can preview, create, merge (merge, squash or rebase) and close PRs. The token needs <i>Pull requests: Read and write</i>.</p>
+<h4>CI/CD: Actions, badges and approvals</h4>
+<p>Commits in the <b>Graph</b> and open pull requests show a dot or badge: ✓ passed, ✗ failed, ● running. The <b>Actions</b> tab lists workflow runs; open one and press <b>Show error</b> to download the log and jump to the failing line. From a run you can <b>Re-run failed jobs</b>, <b>Re-run all</b> or <b>Cancel</b>, and <b>Approve</b> or <b>Reject</b> a deployment waiting on a protected environment. <b>▶ Run workflow</b> starts any workflow that has <code>workflow_dispatch</code>, with a form for its inputs. <b>＋ Template</b> writes a ready workflow for tests, a Docker image or Terraform. Logs and every action need a token with <i>Actions: Read and write</i>.</p>
+<h4>Reviews, issues and releases</h4>
+<p>In <b>Pull requests</b>, press <b>Review</b> on a PR to see its checks, files and comments. Click a line to comment on it, then <b>Comment</b>, <b>Approve</b> or <b>Request changes</b>. Merging a PR whose checks failed asks first. In <b>Issues</b>, <b>Start branch</b> makes a branch for an issue; its PR gets “Closes #n” so merging closes the issue. <b>Releases</b> creates and pushes tags and publishes GitHub releases with notes written from the merged PRs.</p>
+<h4>Secret scan</h4>
+<p>Before every commit Loom scans the staged lines for keys, tokens, private keys and passwords, and files like <code>.env</code> or <code>id_rsa</code>. If it finds one, nothing is committed: unstage the file, move the value to an environment variable, or <b>Commit anyway</b> for a false alarm. Put <code>loom:allow-secret</code> in a comment on a line to skip it.</p>
+<h4>History, stashes and quick fixes</h4>
+<p><b>History</b> shows blame (who changed each line) and every commit that touched a file. Click a commit in the Graph for <b>Revert</b>, <b>Cherry-pick</b>, <b>Branch here</b> and <b>Tag here</b>. <b>Amend</b> adds staged changes to the last commit (or rewords it with the message in the box), <b>Undo commit</b> takes it back but keeps the changes, and <b>⤓ Clone</b> copies a repo from GitHub. <b>Stashes</b> lists every stash to preview, apply, pop, drop or turn into a branch.</p>
 <h4>Staging parts of a file</h4>
 <p>Click a changed file. Each hunk has <b>Stage hunk</b> (or <b>Unstage</b>) and <b>Discard</b>. Click single <code>+</code>/<code>−</code> lines to select them and stage just those lines.</p>
 <h4>Tidy history</h4>
@@ -520,7 +568,7 @@ const DEF={version:1,
   anim:{enabled:true,essential:"on",fluid:true,ambient:false,overrideOS:false,rain:true,rainEverywhere:false,rainDensity:"med",rainSpeed:"med",
         scan:false,scanDrift:false,stagger:true,graphDraw:true,graphPulse:true,drift:false,reactive:true,typing:true},
   workspace:{launch:"last",launchRepo:"",restoreTab:true,persist:true,repos:[]},
-  git:{initBranch:"main",autoFetch:0,confirm:true}};
+  git:{initBranch:"main",autoFetch:0,confirm:true,ciBadges:true}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function mergeDef(d,s){const o=clone(d);if(s&&typeof s=="object")for(const k of Object.keys(d)){if(!(k in s))continue;
   o[k]=(d[k]&&typeof d[k]=="object"&&!Array.isArray(d[k]))?mergeDef(d[k],s[k]):(typeof s[k]==typeof d[k]||d[k]===""?s[k]:d[k])}return o}
@@ -619,7 +667,7 @@ async function api(action,args={}){
   if(!r.ok){const e=await r.json().catch(()=>({}));return{command:action,stdout:"",stderr:String(e.detail||e.error||"request failed"),exit_code:1,duration:0}}
   return r.json();
 }
-const NETA=new Set(["fetch","pull","pull_rebase","pull_merge","pull_ff","push","push_force","push_https","delete_remote_branch"]);
+const NETA=new Set(["fetch","pull","pull_rebase","pull_merge","pull_ff","push","push_force","push_https","delete_remote_branch","tag_push","tag_push_all","tag_delete_remote"]);
 const tok=()=>$("#tok").value.trim();
 function runCard(){const d=document.createElement("div");d.className="card run";d.innerHTML='<div class="ch"><code>running…</code></div>';$("#feed").prepend(d);keepPins();return d}
 function fillCard(d,r,rerun){
@@ -641,6 +689,7 @@ async function act(action,args={}){
   const d=runCard();
   const r=await api(action,args);
   fillCard(d,r,()=>act(action,args));
+  if(r.secrets){lastBlocked={r,action,args};secretDialog()}
   ambient(action,args,r);await refresh();return r;
 }
 function view(t){$("#view").innerHTML=esc(t).split("\n").map(l=>'<span class="'+(l[0]=="+"?"a":l[0]=="-"?"d":l.startsWith("@@")?"h":"")+'">'+l+"</span>").join("\n")}
@@ -707,6 +756,7 @@ function setTab(t){tab=t;document.querySelectorAll(".tabs button[data-t]").forEa
   if(t=="graph")showGraph();else if(t=="reflog")showReflog();else if(t=="tree")showTree();else if(t=="compare")showCompare();
   else if(t=="sync")showSync();else if(t=="pr")showPR();else if(t=="branches")showBranches();else if(t=="rebase")showRebase();
   else if(t=="conflicts")showConflicts();else if(t=="workspace")showWorkspace();
+  else if(t=="actions")showActions();else if(t=="issues")showIssues();else if(t=="releases")showReleases();else if(t=="history")showHistory();else if(t=="stashes")showStashes();
   else if(curDiff&&!rmap)showDiff(curDiff.file,curDiff.staged);else view("Pick a file on the left to see its diff. You can stage single hunks or lines.")}
 document.querySelectorAll(".tabs button[data-t]").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 const srt=([a,x],[b,y])=>(!!x.f-!!y.f)||a.localeCompare(b);
@@ -889,12 +939,13 @@ async function showGraph(){
     ed+='<path class="ed" pathLength="1" data-ln="'+ln+'" style="animation-delay:'+i*40+'ms;stroke:'+col(ln)+';color:'+col(ln)+'" d="'+d+'"/>'}));
   cs.forEach((c,i)=>{const refs=(c.d||"").split(", ").filter(Boolean),tg=refs.filter(x=>x.startsWith("tag: ")).map(x=>x.slice(5)),br=refs.filter(x=>!x.startsWith("tag: ")&&x!="HEAD"&&!/\/HEAD$/.test(x)).map(x=>x.replace("HEAD -> ","⎇ "));
     const cx=X(lane[i]),cy=Y(i),lc=col(lane[i]);
-    nd+='<g class="nd" data-ln="'+lane[i]+'" style="animation-delay:'+i*40+'ms" data-m="'+esc(c.s+" — "+c.a+", "+c.t)+'"><circle class="ring" cx="'+cx+'" cy="'+cy+'" r="5" style="stroke:'+lc+'"/><circle cx="'+cx+'" cy="'+cy+'" r="5" style="fill:'+lc+'"/>'
+    nd+='<g class="nd" data-ln="'+lane[i]+'"'+(rmap?"":' data-h="'+esc(c.h)+'"')+' style="animation-delay:'+i*40+'ms" data-m="'+esc(c.s+" — "+c.a+", "+c.t)+'"><circle class="ring" cx="'+cx+'" cy="'+cy+'" r="5" style="stroke:'+lc+'"/><circle cx="'+cx+'" cy="'+cy+'" r="5" style="fill:'+lc+'"/>'
       +(tg.length?'<g transform="translate('+(cx+9)+","+(cy-9)+')" fill="none" style="stroke:var(--warning)" stroke-width="1.5"><circle r="3.5"/><circle cx="4" r="3.5"/></g>':"")
       +'<text x="'+tx+'" y="'+(cy+4)+'"><tspan style="fill:var(--text-muted)">'+c.h.slice(0,7)+"  </tspan>"+esc(c.s.slice(0,60))
       +br.map(x=>'<tspan class="gref" style="fill:'+lc+'">  '+esc(x)+"</tspan>").join("")+'<tspan style="fill:var(--warning)">'+esc(tg.map(x=>"  ⌘ "+x).join(""))+"</tspan></text></g>"});
   const leg=L.names.flatMap((ns,l)=>(ns||[]).filter(Boolean).map(n=>'<span class="lg"><i style="background:'+col(l)+'"></i>'+esc(n)+"</span>")).join("");
   $("#view").innerHTML=(L.max?'<div class="glegend">'+leg+"</div>":"")+'<svg class="gs" width="'+(tx+560)+'" height="'+(cs.length*RH+30)+'">'+ed+nd+"</svg>";
+  if(!rmap)graphBadges();
 }
 const wh=$("#whisper");
 $("#view").addEventListener("mouseover",e=>{const g=e.target.closest("[data-m]");wh.textContent=g?g.dataset.m:"";wh.style.opacity=g?1:0});
@@ -1015,7 +1066,10 @@ const ACTS=[{n:"Commit",k:"KeyC",f:click("commit")},{n:"Push",k:"KeyP",f:click("
   {n:"Show tree",k:"KeyT",f:tabTo("tree")},{n:"Show reflog",k:"KeyR",f:tabTo("reflog")},{n:"Show compare",k:"KeyO",f:tabTo("compare")},
   {n:"Sync with GitHub (fix rejected push)",k:"KeyY",f:()=>doSync("rebase")},{n:"Pull requests",k:"KeyU",f:tabTo("pr")},{n:"Branches & cleanup",k:"KeyB",f:tabTo("branches")},
   {n:"Interactive rebase",k:"KeyI",f:tabTo("rebase")},{n:"Resolve conflicts",k:"KeyX",f:tabTo("conflicts")},{n:"Workspace overview",k:"KeyW",f:tabTo("workspace")},
-  {n:"Toggle Zen Loom",k:"KeyZ",f:zen},{n:"Toggle light / dark",k:"KeyM",f:()=>$("#mode").click()},{n:"Settings",k:"Comma",f:()=>openSettings(true)},{n:"Change theme",f:()=>{openSettings(true);setSec="appearance";renderSettings()}},{n:"Help",k:"KeyH",f:()=>hp(true)}];
+  {n:"GitHub Actions: runs and logs",k:"KeyN",f:tabTo("actions")},{n:"Issues",k:"KeyJ",f:tabTo("issues")},{n:"Tags & releases",k:"KeyE",f:tabTo("releases")},
+  {n:"Blame & file history",k:"KeyV",f:tabTo("history")},{n:"Stash list",f:tabTo("stashes")},{n:"Clone a repository",f:()=>cloneDialog()},{n:"Amend last commit",f:()=>amendLast()},
+  {n:"Undo last commit (keep changes)",f:()=>undoLast()},{n:"Run a workflow",f:()=>{setTab("actions");setTimeout(dispatchDialog,600)}},{n:"Add a workflow template (tests, Docker, Terraform)",f:()=>templateDialog()},
+  {n:"New tag",f:()=>tagDialog()},{n:"Toggle Zen Loom",k:"KeyZ",f:zen},{n:"Toggle light / dark",k:"KeyM",f:()=>$("#mode").click()},{n:"Settings",k:"Comma",f:()=>openSettings(true)},{n:"Change theme",f:()=>{openSettings(true);setSec="appearance";renderSettings()}},{n:"Help",k:"KeyH",f:()=>hp(true)}];
 let sel=0,shown=[];
 const score=(q,s)=>{q=q.toLowerCase();s=s.toLowerCase();let i=0,sc=0;for(const ch of q){const j=s.indexOf(ch,i);if(j<0)return -1;sc+=j==i?3:1;i=j+1}return sc};
 function palRender(){
@@ -1322,9 +1376,9 @@ async function showPR(head){
    +'<div class="row"><label><input type="checkbox" id="prdr">Draft</label><span class="sp" style="flex:1"></span><a class="btn ghost" id="prweb" target="_blank" rel="noopener">Open on GitHub instead ↗</a><button class="btn pri" id="prc">Create pull request</button></div></div>'
    +'<div class="box"><h4>Open pull requests · '+g.pulls.length+"</h4>"+(g.pulls.length?'<div class="lst">'+g.pulls.map(p=>'<div class="li" data-pr="'+p.number+'"><span class="fn"><b>#'+p.number+"</b> "+esc(p.title)+(p.draft?' <span class="pill">draft</span>':"")+'<br><small>'+esc(p.head)+" → "+esc(p.base)+" · "+esc(p.user)+"</small></span>"
       +'<a class="btn ghost" href="'+esc(p.url)+'" target="_blank" rel="noopener">View ↗</a><select data-pm><option value="merge">Merge commit</option><option value="squash">Squash</option><option value="rebase">Rebase</option></select>'
-      +(p.same_repo?'<label title="Delete the branch on GitHub after merging"><input type="checkbox" data-pdel checked>delete branch</label>':"")+'<button class="btn" data-pa="merge">Merge</button><button class="btn ghost" data-pa="close">Close</button></div>').join("")+"</div>":'<p>None. Push a branch and create one above.</p>')+"</div></div>";
+      +(p.same_repo?'<label title="Delete the branch on GitHub after merging"><input type="checkbox" data-pdel checked>delete branch</label>':"")+'<button class="btn ghost" data-pa="review" title="Files, checks, comments; approve or request changes">Review</button><button class="btn" data-pa="merge">Merge</button><button class="btn ghost" data-pa="close">Close</button></div>').join("")+"</div>":'<p>None. Push a branch and create one above.</p>')+"</div></div>";
   $("#view").innerHTML=h;
-  $("#prh").onchange=$("#prb").onchange=prPreview;prPreview();
+  $("#prh").onchange=$("#prb").onchange=prPreview;prPreview();prBadges();
 }
 async function prPreview(){
   const base=$("#prb").value,head=$("#prh").value,cur=head==st.branch;
@@ -1340,6 +1394,7 @@ async function prPreview(){
   $("#prpv").innerHTML=(w.length?w.map(x=>"<p>⚠ "+x+"</p>").join(""):"")
     +(p.commits.length?"<p><b>"+p.commits.length+" commit"+(p.commits.length>1?"s":"")+"</b></p><pre>"+p.commits.map(c=>esc(c.h+"  "+c.s)).join("\n")+(p.stat?"\n\n"+esc(p.stat.trim()):"")+"</pre>":"");
   if(!$("#prt").value)$("#prt").value=p.commits.length==1?p.commits[0].s:human(head);
+  {const im=head.match(/^issue-(\d+)-/);if(im&&!/\b(closes|fixes|resolves) #\d+/i.test($("#prd").value))$("#prd").value=("Closes #"+im[1]+"\n\n"+$("#prd").value).trimEnd()}
   $("#prc").disabled=!p.related||!p.commits.length||head==base;
 }
 $("#view").addEventListener("click",async e=>{
@@ -1356,15 +1411,17 @@ $("#view").addEventListener("click",async e=>{
     catch(err){toast(err.message,"bad");t.disabled=false}return}
   const a=t.closest("[data-pa]");if(!a)return;
   const row=a.closest("[data-pr]"),n=+row.dataset.pr,pr=gi.pulls.find(x=>x.number==n);
+  if(a.dataset.pa=="review"){showPRDetail(n);return}
   if(!tok()){toast("Merging or closing needs a GitHub token.","bad",[{label:"Enter token",f:FIX.focus_token}]);return}
   if(a.dataset.pa=="close"){if(!confirmD("Close PR #"+n+" without merging?"))return;
     try{await post("/api/gh/pr_close",{path,token:tok(),number:n});toast("PR #"+n+" closed.");showPR()}catch(err){toast(err.message,"bad")}return}
   const m=row.querySelector("[data-pm]").value,del=row.querySelector("[data-pdel]");
   if(!confirmD("Merge PR #"+n+" ("+pr.head+" → "+pr.base+") using "+m+"?"))return;
-  try{const r=await post("/api/gh/pr_merge",{path,token:tok(),number:n,method:m,delete_branch:!!(del&&del.checked)});
+  const doMerge=async(allow)=>{try{const r=await post("/api/gh/pr_merge",{path,token:tok(),number:n,method:m,delete_branch:!!(del&&del.checked),allow_failing:allow});
     toast("PR #"+n+" merged into "+pr.base+(r.deleted?" and its branch deleted on GitHub":"")+".","ok",
       [{label:"Switch to "+pr.base+" & pull",f:async()=>{await act("switch",{branch:pr.base});await act("pull_rebase",pullArgs())}}]);showPR()}
-  catch(err){toast(err.message,"bad")}
+  catch(err){if(!allow&&await mergeGuard(err,()=>doMerge(true)))return;toast(err.message,"bad")}};
+  doMerge(false);
 });
 
 /* =====================================================================
@@ -1654,7 +1711,8 @@ function secHTML(k){
   if(k=="git"){const g=S.git;
     return row("Default branch for Init","Used by Init (GitHub's default is main)",'<input data-sr="git.initBranch" value="'+esc(g.initBranch)+'" style="width:140px">')
       +row("Auto-fetch","Fetch every workspace repo in the background so ahead/behind stays current",seg("git.autoFetch",[[0,"Off"],[5,"5 min"],[15,"15 min"],[60,"1 hour"]]))
-      +row("Confirm destructive actions","Ask before abort, force-push, delete, discard",tgl("git.confirm"));
+      +row("Confirm destructive actions","Ask before abort, force-push, delete, discard",tgl("git.confirm"))
+      +row("CI badges","Show pass / fail / running from GitHub Actions on commits and pull requests (one GitHub call per view)",tgl("git.ciBadges"));
   }
   if(k=="security")
     return row("Remote access","Loom only listens on 127.0.0.1. LAN and Tailscale are not offered: anyone who reached Loom could run git with your credentials. Use an SSH tunnel if you need it elsewhere",seg("sec",[["local","Local only"],["lan","LAN"],["ts","Tailscale"]],["lan","ts"]))
@@ -1711,6 +1769,447 @@ async function copyMorph(btn,text){try{await navigator.clipboard.writeText(text)
 let lastAutoFetch=Date.now();
 setInterval(()=>{const m=+S.git.autoFetch;if(!m||Date.now()-lastAutoFetch<m*60000||document.hidden)return;lastAutoFetch=Date.now();
   batch(repos.filter(p=>rstat[p]&&rstat[p].branch),"fetch","Auto-fetched",true)},30000);
+
+/* =====================================================================
+   Platform workflow: CI badges, Actions, reviews, issues, releases,
+   blame & history, stashes, secret scan, and buttons for typed commands
+   ===================================================================== */
+const CI={success:["✓","g","passed"],failure:["✗","r","failed"],pending:["●","y","running"],none:["","",""]};
+const RUNI=r=>r.status!="completed"?(r.status=="waiting"?["⏸","y","waiting for approval"]:r.status=="queued"?["○","y","queued"]:["●","y","running"])
+  :r.conclusion=="success"?["✓","g","passed"]:r.conclusion=="skipped"||r.conclusion=="neutral"?["–","","skipped"]:r.conclusion=="cancelled"?["⊘","","cancelled"]:["✗","r",(r.conclusion||"failed").replace(/_/g," ")];
+const ciPill=s=>s&&s.state&&s.state!="none"?'<span class="pill ci '+CI[s.state][1]+'" title="'+esc(s.passed+" passed · "+s.failed+" failed · "+s.pending+" running")+'">'+CI[s.state][0]+" "+CI[s.state][2]+"</span>":"";
+const agoISO=s=>{if(!s)return"";const d=(Date.now()-Date.parse(s))/1000;return d<60?"just now":d<3600?Math.round(d/60)+" min ago":d<86400?Math.round(d/3600)+" h ago":Math.round(d/86400)+" days ago"};
+const needTok=what=>{if(tok())return true;toast(what+" needs a GitHub token in the token box.","bad",[{label:"Enter token",f:FIX.focus_token}]);return false};
+const md=t=>esc(t||"").replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/(^|\s)#(\d+)\b/g,'$1<b>#$2</b>');
+
+/* ---- a small dialog: dialog(title, html, [{label, value, kind}]) -> Promise(value | null) ---- */
+function dialog(title,html,buttons=[{label:"Close",value:null}],opts={}){
+  return new Promise(res=>{
+    const w=document.createElement("div");w.className="dlg";
+    w.innerHTML='<div class="dlgb'+(opts.wide?" wide":"")+'"><div class="fvh"><b></b><span class="sp"></span><button class="btn ghost" data-dx>✕</button></div><div class="dlgc pane">'+html+'</div><div class="dlgf"></div></div>';
+    w.querySelector(".fvh b").textContent=title;
+    const done=v=>{w.remove();removeEventListener("keydown",key);res(v)},key=e=>{if(e.key=="Escape")done(null)};
+    buttons.forEach(b=>{const x=document.createElement("button");x.className="btn "+(b.kind||"ghost");x.textContent=b.label;
+      x.onclick=async()=>{if(b.check&&!(await b.check(w)))return;done(typeof b.value=="function"?b.value(w):b.value)};w.querySelector(".dlgf").append(x)});
+    w.querySelector("[data-dx]").onclick=()=>done(null);w.onmousedown=e=>{if(e.target==w)done(null)};
+    addEventListener("keydown",key);document.body.append(w);if(opts.init)opts.init(w,done);
+    const f=w.querySelector("input:not([type=checkbox]),textarea,select");if(f)f.focus();
+  })}
+
+/* ---- 7. secret scan: shown when a commit is stopped ---- */
+let lastBlocked=null;
+async function secretDialog(b=lastBlocked){
+  if(!b)return;const fs=b.r.secrets,files=[...new Set(fs.map(f=>f.file))];
+  const html='<p>Loom stopped this commit: these look like keys or passwords. Once pushed, a secret stays in Git history even if you delete it later, so treat it as leaked and rotate it.</p>'
+    +'<div class="lst">'+fs.map(f=>'<div class="li"><span class="pill r">'+esc(f.rule)+'</span><span class="fn"><b>'+esc(f.file)+(f.line?":"+f.line:"")+'</b><br><code>'+esc(f.preview)+"</code></span></div>").join("")+"</div>"
+    +'<p class="dim">Fix: move the value into an environment variable or your CI secrets, and add the file to .gitignore. False alarm? Add <code>loom:allow-secret</code> in a comment on that line, or commit anyway.</p>'
+    +'<div class="row">'+files.map(f=>'<button class="btn" data-unst="'+esc(f)+'">Unstage '+esc(f)+"</button>").join("")+"</div>";
+  const v=await dialog("Possible secret in your commit",html,[{label:"Cancel",value:null},{label:"Commit anyway",value:"go",kind:"dgr"}],
+    {init:(w,done)=>w.querySelectorAll("[data-unst]").forEach(x=>x.onclick=async()=>{await act("unstage",{file:x.dataset.unst});x.disabled=true;x.textContent="Unstaged ✓"})});
+  if(v=="go"&&confirmD("Commit even though it may contain a secret?")){const r=await act(b.action,{...b.args,allow_secrets:true});if(r&&!r.exit_code&&b.action=="commit"){$("#msg").value="";saveRepoState()}}
+}
+FIXL.review_secrets="Review findings";FIX.review_secrets=()=>secretDialog();
+
+/* ---- 1. CI badges: on the graph and in the PR list ---- */
+async function loadChecks(shas){
+  if(rmap||!path||!shas.length||!S.git.ciBadges)return{};
+  try{return (await post("/api/gh/checks",{path,token:tok(),shas:shas.slice(0,150)})).checks||{}}catch(e){return{}}
+}
+async function graphBadges(){
+  const ns=[...document.querySelectorAll(".gs .nd[data-h]")],at=path;if(!ns.length)return;
+  const ck=await loadChecks(ns.map(n=>n.dataset.h));if(tab!="graph"||at!=path)return;
+  ns.forEach(n=>{const s=ck[n.dataset.h];if(!s||s.state=="none")return;const t=n.querySelector("text"),cy=+t.getAttribute("y")-4,x=+t.getAttribute("x")-13;
+    n.insertAdjacentHTML("beforeend",'<g class="cib '+s.state+'"><title>'+esc("Checks "+CI[s.state][2]+": "+s.passed+" passed, "+s.failed+" failed, "+s.pending+" running")+'</title><circle cx="'+x+'" cy="'+cy+'" r="4.5"/></g>')});
+}
+async function prBadges(){
+  const rows=[...document.querySelectorAll("[data-pr]")],at=path;if(!rows.length||!gi)return;
+  const ck=await loadChecks(gi.pulls.map(p=>p.sha).filter(Boolean));if(tab!="pr"||at!=path)return;
+  rows.forEach(r=>{const p=gi.pulls.find(x=>x.number==+r.dataset.pr),s=p&&ck[p.sha];if(s)r.querySelector(".fn b").insertAdjacentHTML("afterend"," "+ciPill(s))});
+}
+
+/* ---- commit panel: click a commit in the graph or in blame/history ---- */
+async function commitPanel(h){
+  if(rmap||!path||!/^[0-9a-f]{7,40}$/i.test(h))return;
+  const r=await api("raw",{cmd:"show --no-patch --format=%H%x1f%an%x1f%ar%x1f%P%x1f%D%x1f%B "+h});if(r.exit_code){toast(r.stderr,"bad");return}
+  const [H,a,when,par,refs,body]=r.stdout.split("\x1f"),merge=par.trim().split(" ").length>1,onCur=!(await api("raw",{cmd:"merge-base --is-ancestor "+H+" HEAD"})).exit_code;
+  const html='<p><code>'+H+'</code></p><p><b>'+esc(body.trim().split("\n")[0])+'</b></p><pre class="cbody">'+esc(body.trim().split("\n").slice(1).join("\n").trim())+'</pre>'
+    +'<p class="dim">'+esc(a)+" · "+esc(when)+(refs.trim()?" · "+esc(refs.trim()):"")+(merge?" · merge commit":"")+(onCur?" · on your branch":" · not on your branch")+"</p>"
+    +'<div id="cpck" class="dim">'+(S.git.ciBadges?"Checking CI…":"")+"</div>"
+    +'<div class="btns" style="justify-content:flex-start"><button class="btn" data-cp="diff">Show changes</button>'
+    +(onCur?'<button class="btn" data-cp="revert" title="New commit that undoes this one">↶ Revert</button>':'<button class="btn" data-cp="pick" title="Copy this commit onto '+esc(st.branch||"your branch")+'">⇲ Cherry-pick</button>')
+    +'<button class="btn" data-cp="branch">⎇ Branch here</button><button class="btn" data-cp="tag">⌘ Tag here</button><button class="btn ghost" data-cp="copy">Copy hash</button></div>';
+  dialog("Commit "+H.slice(0,7),html,[{label:"Close",value:null}],{init:async(w,done)=>{
+    w.querySelectorAll("[data-cp]").forEach(b=>b.onclick=async()=>{const k=b.dataset.cp;
+      if(k=="copy")return copyMorph(b,H);
+      if(k=="diff"){done();const s=await api("raw",{cmd:"show --stat --patch --no-color "+H});view(s.stdout||s.stderr);return}
+      if(k=="revert"){if(!confirmD("Make a new commit that undoes "+H.slice(0,7)+"?"))return;done();const x=await act("revert",{hash:H,merge});if(st.op&&st.op.op)setTab("conflicts");return x}
+      if(k=="pick"){if(!confirmD("Copy "+H.slice(0,7)+" onto "+st.branch+"?"))return;done();await act("cherry_pick",{hash:H,merge});if(st.op&&st.op.op)setTab("conflicts");return}
+      if(k=="branch"){const n=prompt("New branch name (it starts at "+H.slice(0,7)+"):");if(!n)return;done();await act("branch_at",{branch:n.trim(),hash:H});return}
+      if(k=="tag"){done();tagDialog(H)}});
+    if(S.git.ciBadges)try{const c=await post("/api/gh/commit_checks",{path,token:tok(),sha:H}),el=w.querySelector("#cpck");if(!el)return;
+      el.innerHTML=c.state=="none"?"No CI checks for this commit.":ciPill(c)+'<div class="lst">'+c.items.map(i=>{const q=RUNI(i);return'<div class="li"><span class="pill '+q[1]+'">'+q[0]+'</span><span class="fn">'+esc(i.name)+'</span>'+(i.url?'<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(i.url)+'">Open ↗</a>':"")+"</div>"}).join("")+"</div>"}
+    catch(e){const el=w.querySelector("#cpck");if(el)el.textContent=""}}});
+}
+$("#view").addEventListener("click",e=>{if(tab!="graph"||rmap)return;const n=e.target.closest(".gs .nd[data-h]");if(n)commitPanel(n.dataset.h)});
+
+/* ---- 6. merge warning when checks failed ---- */
+async function mergeGuard(err,retry){
+  const m=String(err.message).match(/^CHECKS_(FAILED|PENDING): ?(.*)$/);if(!m)return false;
+  const failed=m[1]=="FAILED",names=m[2]?m[2].split(", "):[];
+  const v=await dialog(failed?"Checks failed on this pull request":"Checks are still running",
+    '<div class="box '+(failed?"warnb":"")+'"><p>'+(failed?"✗ These checks failed:":"● Still running:")+"</p><ul>"+names.map(n=>"<li><b>"+esc(n)+"</b></li>").join("")+"</ul>"
+    +"<p>"+(failed?"Merging now puts code that fails CI into the base branch, and everyone who pulls it inherits the breakage.":"Merging before they finish skips the safety net.")+'</p></div><p class="dim">Open the Actions tab to read the log and jump to the error.</p>',
+    [{label:"Show runs",value:"runs"},{label:"Cancel",value:null},{label:"Merge anyway",value:"go",kind:"dgr"}]);
+  if(v=="runs")setTab("actions");else if(v=="go")retry();
+  return true}
+
+/* ---- 8. PR detail and reviews ---- */
+let prd=null,prPending=[];
+async function showPRDetail(n){
+  view("Loading pull request #"+n+"…");
+  try{prd=await post("/api/gh/pr_detail",{path,token:tok(),number:n})}catch(e){view("✗ "+e.message);return}
+  if(tab!="pr")return;prPending=[];renderPRDetail()}
+function patchHtml(f){
+  if(!f.patch)return'<p class="dim">No preview (binary or too large).</p>';
+  let o=0,nn=0;return'<table class="pt">'+f.patch.split("\n").map(l=>{
+    const h=l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/);if(h){o=+h[1];nn=+h[2];return'<tr class="h"><td></td><td></td><td>'+esc(l)+"</td></tr>"}
+    const k=l[0]=="+"?"a":l[0]=="-"?"d":"",ol=k=="a"?"":o++,nl=k=="d"?"":nn++,side=k=="d"?"LEFT":"RIGHT",ln=k=="d"?ol:nl;
+    const cs=prd.comments.filter(c=>c.file==f.file&&c.line==ln&&side=="RIGHT").map(c=>'<tr class="cm"><td colspan="3"><b>'+esc(c.user)+"</b> "+md(c.body)+"</td></tr>").join("")
+      +prPending.filter(c=>c.path==f.file&&c.line==ln&&c.side==side).map(c=>'<tr class="cm mine"><td colspan="3"><b>you (pending)</b> '+md(c.body)+"</td></tr>").join("");
+    return'<tr class="'+k+'" data-ln="'+ln+'" data-side="'+side+'" data-f="'+esc(f.file)+'" title="Click to comment on this line"><td>'+ol+"</td><td>"+nl+"</td><td>"+esc(l)+"</td></tr>"+cs}).join("")+"</table>"}
+function renderPRDetail(){
+  const p=prd,ck=p.checks,V={APPROVED:["g","approved"],CHANGES_REQUESTED:["r","changes requested"],DISMISSED:["","dismissed"]};
+  $("#view").innerHTML='<div class="pane"><div class="row"><button class="btn ghost" data-pd="back">← All pull requests</button><span class="sp" style="flex:1"></span><a class="btn ghost" target="_blank" rel="noopener" href="'+esc(p.url)+'">Open on GitHub ↗</a></div>'
+   +'<div class="box"><h4>#'+p.number+" "+esc(p.title)+(p.draft?' <span class="pill">draft</span>':"")+'</h4><p class="dim">'+esc(p.user)+" wants to merge <b>"+esc(p.head)+"</b> into <b>"+esc(p.base)+"</b>"
+   +(p.mergeable_state=="dirty"?' · <span class="pill r">has conflicts</span>':"")+"</p>"+(p.body?'<div class="mdb">'+md(p.body)+"</div>":"")
+   +'<div class="row">'+(ck.state=="none"?'<span class="pill">no CI checks</span>':ciPill(ck))+Object.entries(p.verdicts).map(([u,s])=>'<span class="pill '+V[s][0]+'">'+esc(u)+": "+V[s][1]+"</span>").join("")+"</div>"
+   +(ck.items.length?'<details'+(ck.state=="failure"?" open":"")+'><summary class="dim">'+ck.items.length+' checks</summary><div class="lst">'+ck.items.map(i=>{const q=RUNI(i);return'<div class="li"><span class="pill '+q[1]+'">'+q[0]+" "+q[2]+'</span><span class="fn">'+esc(i.name)+"</span>"+(i.url?'<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(i.url)+'">Open ↗</a>':"")+"</div>"}).join("")+"</div></details>":"")+"</div>"
+   +'<div class="box"><h4>Files changed · '+p.files.length+'</h4><p class="dim">Click a line to leave a comment on it. Line comments go out together with your review.</p>'
+   +p.files.map(f=>'<details class="pf" open><summary><b>'+esc(f.file)+'</b> <span class="pill g">+'+f.add+'</span><span class="pill r">−'+f.del+"</span>"+(f.status!="modified"?' <span class="pill">'+esc(f.status)+"</span>":"")+"</summary>"+patchHtml(f)+"</details>").join("")+"</div>"
+   +(p.comments.length||p.reviews.length?'<div class="box"><h4>Conversation</h4><div class="lst">'+[...p.reviews.filter(r=>r.body||r.state!="COMMENTED").map(r=>({u:r.user,at:r.at,b:r.body,s:r.state})),...p.comments.map(c=>({u:c.user,at:c.at,b:c.body,f:c.file,l:c.line}))].sort((a,b)=>a.at<b.at?-1:1)
+      .map(c=>'<div class="li talk"><span class="fn"><b>'+esc(c.u)+"</b> "+(c.s&&V[c.s]?'<span class="pill '+V[c.s][0]+'">'+V[c.s][1]+"</span> ":c.s=="COMMENTED"?"":"")+(c.f?'<span class="dim">on '+esc(c.f)+":"+c.l+"</span> ":"")+'<small class="dim">'+agoISO(c.at)+"</small><br>"+md(c.b)+"</span></div>").join("")+"</div></div>":"")
+   +'<div class="box okb" id="rvbox"><h4>Your review'+(prPending.length?' · <span class="pill b">'+prPending.length+" line comment"+(prPending.length>1?"s":"")+"</span>":"")+'</h4><textarea id="rvb" rows="3" placeholder="Leave a comment (Markdown)"></textarea>'
+   +'<div class="row"><button class="btn" data-rv="COMMENT">Comment</button><button class="btn" data-rv="REQUEST_CHANGES" style="--k:var(--dg)">Request changes</button><button class="btn pri" data-rv="APPROVE">✓ Approve</button>'
+   +(prPending.length?'<button class="btn ghost" data-pd="clear">Discard line comments</button>':"")+"</div></div></div>";
+}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="pr")return;const t=e.target;
+  const pd=t.closest("[data-pd]");if(pd){if(pd.dataset.pd=="back"){prd=null;showPR()}else{prPending=[];renderPRDetail()}return}
+  const ln=t.closest(".pt tr[data-ln]");if(ln&&prd&&ln.dataset.ln){const b=prompt("Comment on "+ln.dataset.f+" line "+ln.dataset.ln+":");if(b&&b.trim()){const keep=$("#rvb").value;prPending.push({path:ln.dataset.f,line:+ln.dataset.ln,side:ln.dataset.side,body:b.trim()});renderPRDetail();$("#rvb").value=keep}return}
+  const rv=t.closest("[data-rv]");if(rv&&prd){if(!needTok("Reviewing"))return;const ev=rv.dataset.rv,body=$("#rvb").value;
+    if(ev=="REQUEST_CHANGES"&&!body.trim()){shake($("#rvb"));toast("Say what needs to change.","bad");return}
+    if(ev=="COMMENT"&&!body.trim()&&!prPending.length){shake($("#rvb"));return}
+    rv.disabled=true;try{const r=await post("/api/gh/pr_review",{path,token:tok(),number:prd.number,event:ev,body,comments:prPending});
+      toast({APPROVE:"Approved",REQUEST_CHANGES:"Changes requested on",COMMENT:"Commented on"}[ev]+" PR #"+prd.number+(r.comments?" with "+r.comments+" line comment"+(r.comments>1?"s":""):"")+".");showPRDetail(prd.number)}
+    catch(err){toast(err.message,"bad");rv.disabled=false}}
+});
+
+/* ---- 2-5. Actions: runs, logs that jump to the error, re-run / cancel / start, templates, approvals ---- */
+let ax={run:null,wf:"",branch:"",status:"",data:null,timer:null,job:null};
+async function showActions(){
+  clearTimeout(ax.timer);
+  if(rmap||!path){view("Open a local repo first.");return}
+  if(ax.run)return showRun(ax.run);
+  if(!ax.data)view("Loading workflow runs from GitHub…");
+  let j;try{j=await post("/api/gh/runs",{path,token:tok(),workflow:ax.wf?+ax.wf:0,branch:ax.branch,status:ax.status})}
+  catch(e){if(tab=="actions")$("#view").innerHTML='<div class="pane"><div class="box warnb"><h4>Can\'t load GitHub Actions</h4><p>'+esc(e.message)+'</p><p>Actions need the Remote set to a GitHub repo. Private repos also need a token with <i>Actions: Read and write</i>.</p><button class="btn" data-ax="tpl">＋ Add a workflow template</button></div></div>';return}
+  if(tab!="actions"||ax.run)return;ax.data=j;
+  const wfs=j.workflows,run=j.runs.filter(r=>r.status!="completed").length;
+  $("#view").innerHTML='<div class="pane"><div class="wsum"><b>GitHub Actions</b><a class="pill" target="_blank" rel="noopener" href="https://github.com/'+esc(j.repo)+'/actions">'+esc(j.repo)+" ↗</a>"
+   +(run?'<span class="pill y">● '+run+" running</span>":"")+'<span class="sp"></span><button class="btn" data-ax="dispatch">▶ Run workflow</button><button class="btn" data-ax="tpl">＋ Template</button><button class="btn ghost" data-ax="refresh">↻</button></div>'
+   +'<div class="row"><select id="axw"><option value="">All workflows</option>'+wfs.filter(w=>w.id).map(w=>'<option value="'+w.id+'"'+(ax.wf==w.id?" selected":"")+">"+esc(w.name)+"</option>").join("")+'</select>'
+   +'<input id="axb" placeholder="any branch" value="'+esc(ax.branch)+'" style="width:160px"><button class="btn ghost" data-ax="mine">'+esc(j.branch||"current")+'</button>'
+   +'<select id="axs">'+[["","Any status"],["failure","Failed"],["in_progress","Running"],["waiting","Waiting for approval"],["success","Passed"]].map(([v,l])=>'<option value="'+v+'"'+(ax.status==v?" selected":"")+">"+l+"</option>").join("")+"</select></div>"
+   +(wfs.some(w=>w.state=="not_pushed")?'<div class="box warnb"><p>Not on GitHub yet: '+wfs.filter(w=>w.state=="not_pushed").map(w=>"<b>"+esc(w.path.split("/").pop())+"</b>").join(", ")+". Commit and push to start "+(wfs.filter(w=>w.state=="not_pushed").length>1?"them":"it")+".</p></div>":"")
+   +(j.runs.length?'<div class="lst">'+j.runs.map(r=>{const q=RUNI(r);return'<div class="li run" data-run="'+r.id+'"><span class="pill '+q[1]+'" title="'+esc(q[2])+'">'+q[0]+'</span><span class="fn"><b>'+esc(r.title||r.name)+'</b><br><small>'+esc(r.name)+" #"+r.number+(r.attempt>1?" (attempt "+r.attempt+")":"")+" · "+esc(r.branch||"")+" · "+esc(r.event||"")+" · "+esc(r.actor)+" · "+agoISO(r.created)+"</small></span>"
+     +(r.status=="waiting"?'<span class="pill y">needs approval</span>':"")+'<span class="dim">'+esc(q[2])+"</span></div>"}).join("")+"</div>"
+     :'<div class="box"><p>No runs'+(ax.wf||ax.branch||ax.status?" match these filters.":" yet.")+"</p>"+(wfs.length?"":'<p>This repo has no workflows. Add one from a template: tests, a Docker image, or Terraform.</p><button class="btn pri" data-ax="tpl">＋ Add a workflow template</button>')+"</div>")+"</div>";
+  $("#axw").onchange=e=>{ax.wf=e.target.value;showActions()};$("#axs").onchange=e=>{ax.status=e.target.value;showActions()};
+  $("#axb").onchange=e=>{ax.branch=e.target.value.trim();showActions()};
+  if(run)ax.timer=setTimeout(()=>{if(tab=="actions"&&!ax.run)showActions()},15000);
+}
+async function showRun(id){
+  clearTimeout(ax.timer);ax.run=id;
+  let j;try{j=await post("/api/gh/run_jobs",{path,token:tok(),run_id:id})}catch(e){view("✗ "+e.message);ax.run=null;return}
+  if(tab!="actions"||ax.run!=id)return;
+  const r=j.run,q=RUNI(r),live=r.status!="completed",failed=["failure","timed_out","cancelled","startup_failure"].includes(r.conclusion);
+  const keep=$("#logbox")&&ax.job?$("#logbox").outerHTML:"";
+  $("#view").innerHTML='<div class="pane"><div class="row"><button class="btn ghost" data-ax="back">← All runs</button><span class="sp" style="flex:1"></span>'
+   +(live?'<button class="btn" data-ra="cancel">⊘ Cancel</button>':'<button class="btn" data-ra="rerun">↻ Re-run all jobs</button>'+(failed?'<button class="btn pri" data-ra="rerun_failed">↻ Re-run failed jobs</button>':""))
+   +'<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(r.url)+'">Open on GitHub ↗</a></div>'
+   +'<div class="box"><h4><span class="pill '+q[1]+'">'+q[0]+" "+esc(q[2])+"</span> "+esc(r.title||r.name)+'</h4><p class="dim">'+esc(r.name)+" #"+r.number+" · "+esc(r.branch)+" · "+esc(r.event)+" · <code>"+esc((r.sha||"").slice(0,7))+"</code> · "+agoISO(r.created)+"</p></div>"
+   +j.pending.map(p=>'<div class="box warnb"><h4>⏸ Waiting for approval to deploy to <b>'+esc(p.env)+"</b></h4><p>"+(p.reviewers.length?"Reviewers: "+p.reviewers.map(esc).join(", "):"")+(p.wait_timer?" · wait timer "+p.wait_timer+" min":"")+"</p>"
+     +(p.can_approve?'<input data-envc="'+p.env_id+'" placeholder="Comment (optional)"><div class="row"><button class="btn" data-dep="rejected" data-env="'+p.env_id+'" style="--k:var(--dg)">Reject</button><button class="btn pri" data-dep="approved" data-env="'+p.env_id+'">✓ Approve and deploy</button></div>':'<p class="dim">You are not one of the required reviewers for this environment.</p>')+"</div>").join("")
+   +'<div class="box"><h4>Jobs</h4><div class="lst">'+(j.jobs.map(b=>{const bq=RUNI(b);return'<div class="li job"><span class="pill '+bq[1]+'">'+bq[0]+'</span><span class="fn"><b>'+esc(b.name)+"</b><br><small>"
+     +b.steps.map(s=>{const sq=RUNI(s);return'<span class="stp '+sq[1]+'" title="'+esc(sq[2])+'">'+sq[0]+" "+esc(s.name)+"</span>"}).join(" ")+"</small></span>"
+     +(b.status=="completed"?'<button class="btn'+(RUNI(b)[1]=="r"?" pri":" ghost")+'" data-log="'+b.id+'">'+(RUNI(b)[1]=="r"?"Show error":"Logs")+"</button>":"")+"</div>"}).join("")||'<p class="dim">No jobs yet.</p>')+"</div></div>"
+   +(keep||'<div id="logbox"></div>')+"</div>";
+  if(!keep){const bad=j.jobs.find(b=>RUNI(b)[1]=="r"&&b.status=="completed");if(bad&&ax.auto!==id){ax.auto=id;showLog(bad.id,bad.name)}}
+  if(live)ax.timer=setTimeout(()=>{if(tab=="actions"&&ax.run==id)showRun(id)},10000);
+}
+async function showLog(jobId,name){
+  const box=$("#logbox");if(!box)return;ax.job=jobId;
+  if(!tok()){box.innerHTML='<div class="box warnb"><p>GitHub only gives job logs to signed-in users, even for public repos. Put a token in the token box (Actions: Read).</p><button class="btn" data-fix="focus_token">Enter token</button></div>';return}
+  box.innerHTML='<div class="box"><p class="dim">Downloading the log…</p></div>';
+  let j;try{j=await post("/api/gh/job_log",{path,token:tok(),job_id:jobId})}catch(e){box.innerHTML='<div class="box warnb"><p>'+esc(e.message)+"</p></div>";return}
+  if(ax.job!=jobId)return;
+  const err=new Set(j.errors),sus=new Set(j.suspects),grp=new Set(j.groups.map(g=>g.at));
+  box.innerHTML='<div class="box"><div class="row" style="margin-top:0"><h4 style="margin:0">Log · '+esc(name||"job")+'</h4><span class="sp" style="flex:1"></span>'
+   +(j.target!=null?'<button class="btn" data-lg="jump">⤓ Jump to error</button>':"")+(j.errors.length>1?'<button class="btn ghost" data-lg="next">Next error ('+j.errors.length+")</button>":"")
+   +'<input id="lgq" placeholder="Search log" style="width:150px"><button class="btn ghost" data-lg="copy">Copy</button></div>'
+   +(j.truncated?'<p class="dim">Long log: showing the last '+j.lines.length+" lines.</p>":"")
+   +'<div class="log">'+j.lines.map((l,i)=>'<div class="'+(err.has(i)?"le":sus.has(i)?"ls":grp.has(i)?"lg":"")+(i==j.target?" lt":"")+'" data-i="'+i+'"><i>'+(i+1)+"</i>"+esc(l)+"</div>").join("")+"</div></div>";
+  box._log=j;box._ei=0;
+  if(j.target!=null)jumpLog(j.target);
+}
+function jumpLog(i){const el=document.querySelector('#logbox .log [data-i="'+i+'"]');if(!el)return;const lg=el.closest(".log");lg.scrollTo({top:el.getBoundingClientRect().top-lg.getBoundingClientRect().top+lg.scrollTop-lg.clientHeight/3,behavior:"instant"});
+  el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1400);el.closest(".box").scrollIntoView({block:"nearest",behavior:"instant"})}
+$("#view").addEventListener("input",e=>{if(e.target.id!="lgq")return;const q=e.target.value.toLowerCase();
+  document.querySelectorAll("#logbox .log div").forEach(d=>d.classList.toggle("lq",!!q&&d.textContent.toLowerCase().includes(q)));
+  const f=q&&document.querySelector("#logbox .log .lq");if(f)jumpLog(+f.dataset.i)});
+$("#view").addEventListener("click",async e=>{
+  if(tab!="actions")return;const t=e.target;
+  const rw=t.closest("[data-run]");if(rw){ax.job=null;showRun(+rw.dataset.run);return}
+  const a=t.closest("[data-ax]");if(a){const k=a.dataset.ax;
+    if(k=="back"){ax.run=null;ax.job=null;showActions()}else if(k=="refresh")showActions();else if(k=="mine"){ax.branch=st.branch||"";showActions()}
+    else if(k=="tpl")templateDialog();else if(k=="dispatch")dispatchDialog();return}
+  const lg=t.closest("[data-log]");if(lg){showLog(+lg.dataset.log,lg.closest(".job").querySelector(".fn b").textContent);return}
+  const l=t.closest("[data-lg]");if(l){const box=$("#logbox"),j=box&&box._log;if(!j)return;
+    if(l.dataset.lg=="jump")jumpLog(j.target);else if(l.dataset.lg=="next"){box._ei=(box._ei+1)%j.errors.length;jumpLog(j.errors[box._ei])}else copyMorph(l,j.lines.join("\n"));return}
+  const ra=t.closest("[data-ra]");if(ra){if(!needTok("Re-running or cancelling"))return;const k=ra.dataset.ra;
+    if(k=="cancel"&&!confirmD("Cancel this run?"))return;ra.disabled=true;
+    try{await post("/api/gh/run_action",{path,token:tok(),run_id:ax.run,action:k});toast({rerun:"Re-running all jobs.",rerun_failed:"Re-running the failed jobs.",cancel:"Cancelling the run."}[k]);ax.auto=null;const id=ax.run;setTimeout(()=>{if(tab=="actions"&&ax.run==id)showRun(id)},2500)}
+    catch(err){toast(err.message,"bad");ra.disabled=false}return}
+  const dp=t.closest("[data-dep]");if(dp){if(!needTok("Approving a deployment"))return;const env=+dp.dataset.env,s=dp.dataset.dep;
+    if(s=="approved"&&!confirmD("Approve the deployment? The job will start right away."))return;
+    const c=document.querySelector('[data-envc="'+env+'"]');dp.disabled=true;
+    try{await post("/api/gh/deployment_review",{path,token:tok(),run_id:ax.run,env_ids:[env],state:s,comment:c?c.value:""});toast(s=="approved"?"Deployment approved.":"Deployment rejected.");const id=ax.run;setTimeout(()=>{if(tab=="actions"&&ax.run==id)showRun(id)},1500)}
+    catch(err){toast(err.message,"bad");dp.disabled=false}}
+});
+async function dispatchDialog(){
+  if(!needTok("Starting a workflow"))return;
+  const wfs=(ax.data&&ax.data.workflows||[]).filter(w=>w.dispatch&&w.state!="not_pushed");
+  if(!wfs.length){toast("No workflow here can be started by hand. Add 'workflow_dispatch:' under 'on:' in the workflow file (Loom's templates include it), then push.","bad");return}
+  const heads=[...new Set([...(st.branches||[]).map(b=>b.name)])];
+  const v=await dialog("Run workflow",'<label>Workflow</label><select id="dw">'+wfs.map(w=>'<option value="'+esc(w.path)+'">'+esc(w.name)+"</option>").join("")+'</select>'
+    +'<label>Branch or tag</label><input id="dref" list="drefs" value="'+esc(st.branch||"")+'"><datalist id="drefs">'+heads.map(b=>"<option>"+esc(b)+"</option>").join("")+'</datalist><div id="dins" class="dim">Reading inputs…</div>',
+    [{label:"Cancel",value:null},{label:"▶ Run workflow",kind:"pri",value:w=>{const ins={};w.querySelectorAll("[data-in]").forEach(x=>{ins[x.dataset.in]=x.type=="checkbox"?String(x.checked):x.value});return{workflow:w.querySelector("#dw").value,ref:w.querySelector("#dref").value.trim(),inputs:ins}},
+      check:w=>{const miss=[...w.querySelectorAll("[data-in][required]")].find(x=>!x.value);if(miss){shake(miss);return false}return true}}],
+    {init:w=>{const load=async()=>{const el=w.querySelector("#dins");el.textContent="Reading inputs…";
+      try{const j=await post("/api/gh/workflow_inputs",{path,token:tok(),workflow_path:w.querySelector("#dw").value});
+        el.innerHTML=j.inputs.length?j.inputs.map(i=>'<label>'+esc(i.name)+(i.required?" *":"")+(i.description?' <span class="dim">'+esc(i.description)+"</span>":"")+"</label>"
+          +(i.type=="boolean"?'<label class="ck"><input type="checkbox" data-in="'+esc(i.name)+'"'+(String(i.default)=="true"?" checked":"")+"> yes</label>"
+           :i.options&&i.options.length?'<select data-in="'+esc(i.name)+'">'+i.options.map(o=>"<option"+(o==i.default?" selected":"")+">"+esc(o)+"</option>").join("")+"</select>"
+           :'<input data-in="'+esc(i.name)+'" value="'+esc(i.default||"")+'"'+(i.required?" required":"")+">")).join(""):"This workflow takes no inputs."}
+      catch(e){el.textContent=e.message}};w.querySelector("#dw").onchange=load;load()}});
+  if(!v)return;
+  try{await post("/api/gh/dispatch",{path,token:tok(),...v});toast("Started "+v.workflow.split("/").pop()+" on "+v.ref+". It shows up in the list in a few seconds.");setTimeout(()=>{if(tab=="actions")showActions()},4000)}
+  catch(e){toast(e.message,"bad")}
+}
+async function templateDialog(){
+  let list;try{list=await (await fetch("/api/ci/templates",{headers:{"X-Loom-Token":TOKEN}})).json()}catch(e){toast("Couldn't load templates","bad");return}
+  let cur=null;
+  const v=await dialog("Add a workflow",'<div class="tpls">'+list.map(t=>'<button class="tpl" data-tp="'+t.id+'"><b>'+esc(t.name)+"</b><small>"+esc(t.about)+"</small></button>").join("")+'</div><div id="tpo"></div><pre id="tpv" class="tpv">Pick one above to preview it.</pre>',
+    [{label:"Cancel",value:null},{label:"Write file",kind:"pri",value:w=>({id:cur,options:opts(w)}),check:()=>!!cur}],{wide:true,init:w=>{
+      const show=async()=>{try{const j=await post("/api/ci/template",{path,id:cur,options:opts(w)});
+          w.querySelector("#tpv").textContent=j.text;
+          w.querySelector("#tpo").innerHTML='<p><b>'+esc(j.file)+"</b>"+(j.exists?' <span class="pill y">already exists, it will be replaced</span>':"")+"</p>"+(j.notes||[]).map(n=>'<p class="warnt">⚠ '+esc(n)+"</p>").join("")+optHtml(cur,j,opts(w));
+          w.querySelectorAll("#tpo [data-o]").forEach(x=>x.onchange=show)}
+        catch(e){w.querySelector("#tpv").textContent="✗ "+e.message}};
+      w.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{w.querySelectorAll("[data-tp]").forEach(x=>x.classList.toggle("on",x==b));cur=b.dataset.tp;w.querySelector("#tpo").innerHTML="";show()})}});
+  function opts(w){const o={};w.querySelectorAll("#tpo [data-o]").forEach(x=>{if(x.value)o[x.dataset.o]=x.value});return o}
+  function optHtml(id,j,o){
+    if(id=="tests")return'<label>Project type</label><select data-o="stack">'+["python","node","go","rust","generic"].map(s=>"<option"+((o.stack||j.stack)==s?" selected":"")+">"+s+"</option>").join("")+"</select>";
+    if(id=="docker")return'<label>Build context (folder with the Dockerfile)</label><input data-o="context" value="'+esc(o.context||".")+'">';
+    if(id=="terraform")return'<label>Terraform folder</label><input data-o="dir" list="tfd" value="'+esc(o.dir||(j.tf_dirs||[])[0]||".")+'"><datalist id="tfd">'+(j.tf_dirs||[]).map(d=>"<option>"+esc(d)+"</option>").join("")+'</datalist><label>Environment that needs approval</label><input data-o="environment" value="'+esc(o.environment||"production")+'">';
+    return""}
+  if(!v)return;
+  try{const j=await post("/api/ci/template",{path,id:v.id,options:v.options,write:true,overwrite:true});
+    toast("Wrote "+j.file+". Commit and push it to start it."+(v.id=="terraform"?" In GitHub, open Settings › Environments and add required reviewers so apply waits for approval.":""),"ok",[{label:"Show diff",f:()=>{setTab("diff")}}]);await refresh()}
+  catch(e){toast(e.message,"bad")}
+}
+
+/* ---- 9. Issues ---- */
+let isq={state:"open",label:"",cur:null};
+async function showIssues(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  if(isq.cur)return showIssue(isq.cur);
+  view("Loading issues…");
+  let j;try{j=await post("/api/gh/issues",{path,token:tok(),state:isq.state,label:isq.label})}catch(e){view("✗ "+e.message);return}
+  if(tab!="issues"||isq.cur)return;
+  $("#view").innerHTML='<div class="pane"><div class="wsum"><b>Issues</b><a class="pill" target="_blank" rel="noopener" href="https://github.com/'+esc(j.repo)+'/issues">'+esc(j.repo)+' ↗</a><span class="sp"></span>'
+   +'<select id="iss">'+["open","closed","all"].map(s=>"<option"+(isq.state==s?" selected":"")+">"+s+"</option>").join("")+'</select><select id="isl"><option value="">any label</option>'+j.labels.map(l=>"<option"+(isq.label==l?" selected":"")+">"+esc(l)+"</option>").join("")+'</select>'
+   +'<button class="btn pri" data-is="new">＋ New issue</button></div>'
+   +(j.issues.length?'<div class="lst">'+j.issues.map(i=>'<div class="li" data-iss="'+i.number+'"><span class="pill '+(i.state=="open"?"g":"")+'">'+(i.state=="open"?"◉":"✓")+'</span><span class="fn"><b>#'+i.number+"</b> "+esc(i.title)+" "+i.labels.map(l=>'<span class="lbl" style="--lc:#'+esc(l.color)+'">'+esc(l.name)+"</span>").join("")
+     +"<br><small>"+esc(i.user)+" · updated "+agoISO(i.updated)+(i.comments?" · 💬 "+i.comments:"")+(i.assignees.length?" · assigned to "+i.assignees.map(esc).join(", "):"")+'</small></span><button class="btn ghost" data-is="branch" title="Start a branch for this issue">⎇ Start branch</button></div>').join("")+"</div>"
+     :'<div class="box"><p>No '+(isq.state=="all"?"":isq.state+" ")+"issues"+(isq.label?" labelled "+esc(isq.label):"")+".</p></div>")+"</div>";
+  $("#iss").onchange=e=>{isq.state=e.target.value;showIssues()};$("#isl").onchange=e=>{isq.label=e.target.value;showIssues()};
+  $("#view")._issues=j;
+}
+async function showIssue(n){
+  isq.cur=n;let i;try{i=await post("/api/gh/issue",{path,token:tok(),number:n})}catch(e){view("✗ "+e.message);isq.cur=null;return}
+  if(tab!="issues"||isq.cur!=n)return;
+  $("#view").innerHTML='<div class="pane"><div class="row"><button class="btn ghost" data-is="back">← All issues</button><span class="sp" style="flex:1"></span><a class="btn ghost" target="_blank" rel="noopener" href="'+esc(i.url)+'">Open on GitHub ↗</a></div>'
+   +'<div class="box"><h4>#'+i.number+" "+esc(i.title)+' <span class="pill '+(i.state=="open"?"g":"")+'">'+esc(i.state)+"</span></h4><p>"+i.labels.map(l=>'<span class="lbl" style="--lc:#'+esc(l.color)+'">'+esc(l.name)+"</span>").join("")+' <span class="dim">'+esc(i.user)+" opened "+agoISO(i.created)+"</span></p>"
+   +'<div class="mdb">'+(i.body?md(i.body):'<span class="dim">No description.</span>')+"</div>"
+   +'<div class="row"><button class="btn pri" data-is="branch">⎇ Start a branch for this issue</button>'+(i.state=="open"?'<button class="btn" data-is="close">✓ Close as done</button><button class="btn ghost" data-is="wontfix">Close as not planned</button>':'<button class="btn" data-is="reopen">Reopen</button>')+"</div></div>"
+   +(i.talk.length?'<div class="box"><h4>Comments</h4><div class="lst">'+i.talk.map(c=>'<div class="li talk"><span class="fn"><b>'+esc(c.user)+'</b> <small class="dim">'+agoISO(c.at)+"</small><br>"+md(c.body)+"</span></div>").join("")+"</div></div>":"")
+   +'<div class="box"><textarea id="icb" rows="3" placeholder="Add a comment"></textarea><div class="row"><button class="btn" data-is="comment">Comment</button></div></div></div>';
+  $("#view")._issue=i;
+}
+async function issueBranch(n,title){
+  if(st.files&&st.files.length&&!confirmD("You have uncommitted changes. They will come with you to the new branch. Continue?"))return;
+  const r=await post("/api/issue_branch",{path,number:n,title}).catch(e=>({exit_code:1,stderr:e.message,command:"git switch -c"}));
+  addCard({command:r.command||"git switch",stdout:r.stdout||"",stderr:r.stderr||"",exit_code:r.exit_code,duration:r.duration||0,hint:r.hint});
+  if(!r.exit_code){toast("On branch "+r.branch+". When you open a PR from it, Loom adds “Closes #"+n+"” so merging closes the issue.");await refresh()}
+}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="issues")return;const t=e.target,b=t.closest("[data-is]"),row=t.closest("[data-iss]");
+  if(!b&&row){showIssue(+row.dataset.iss);return}
+  if(!b)return;const k=b.dataset.is,cur=$("#view")._issue;
+  if(k=="back"){isq.cur=null;showIssues();return}
+  if(k=="new"){if(!needTok("Creating an issue"))return;const lab=($("#view")._issues||{}).labels||[];
+    const v=await dialog("New issue",'<input id="nit" placeholder="Title"><textarea id="nib" rows="6" placeholder="What happened, and what did you expect? (Markdown)" style="margin-top:6px"></textarea>'+(lab.length?'<label>Labels</label><div class="row">'+lab.map(l=>'<label class="ck"><input type="checkbox" data-nl="'+esc(l)+'"> '+esc(l)+"</label>").join("")+"</div>":""),
+      [{label:"Cancel",value:null},{label:"Create issue",kind:"pri",check:w=>{if(!w.querySelector("#nit").value.trim()){shake(w.querySelector("#nit"));return false}return true},
+        value:w=>({title:w.querySelector("#nit").value.trim(),body:w.querySelector("#nib").value,labels:[...w.querySelectorAll("[data-nl]:checked")].map(x=>x.dataset.nl)})}]);
+    if(!v)return;try{const i=await post("/api/gh/issue_create",{path,token:tok(),...v});toast("Issue #"+i.number+" created.","ok",[{label:"Start branch",f:()=>issueBranch(i.number,i.title)}]);showIssues()}catch(err){toast(err.message,"bad")}return}
+  const n=cur&&!row?cur.number:+row.dataset.iss,title=cur&&!row?cur.title:row.querySelector(".fn").childNodes[1].textContent.trim();
+  if(k=="branch")return issueBranch(n,title);
+  if(!needTok("Changing an issue"))return;
+  try{if(k=="comment"){const v=$("#icb").value.trim();if(!v){shake($("#icb"));return}await post("/api/gh/comment",{path,token:tok(),number:n,body:v})}
+    else await post("/api/gh/issue_state",{path,token:tok(),number:n,state:k=="reopen"?"open":"closed",reason:k=="wontfix"?"not_planned":"completed"});
+    showIssue(n)}catch(err){toast(err.message,"bad")}
+});
+
+/* ---- 10. Tags and releases ---- */
+const bump=(v,k)=>{const m=(v||"").match(/^(v?)(\d+)\.(\d+)\.(\d+)/);if(!m)return k=="major"?"v1.0.0":k=="minor"?"v0.1.0":"v0.0.1";let [a,b,c]=[+m[2],+m[3],+m[4]];
+  if(k=="major"){a++;b=0;c=0}else if(k=="minor"){b++;c=0}else c++;return m[1]+a+"."+b+"."+c};
+async function showReleases(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  view("Loading tags and releases…");
+  const tg=await post("/api/tags",{path,token:tok(),remote:true}).catch(e=>({error:e.message}));
+  const rl=await post("/api/gh/releases",{path,token:tok()}).catch(e=>({error:e.message}));
+  if(tab!="releases")return;
+  const rem=tg.remote?new Set(tg.remote):null,lt=tg.latest||"";
+  $("#view").innerHTML='<div class="pane">'
+   +'<div class="box okb"><h4>Release</h4>'+(lt?'<p>Latest tag <b>'+esc(lt)+"</b> · "+(tg.since||0)+" commit"+(tg.since==1?"":"s")+" since</p>":"<p>No tags yet.</p>")
+   +'<div class="row">'+["patch","minor","major"].map(k=>'<button class="btn ghost" data-rel="'+bump(lt,k)+'">'+bump(lt,k)+' <small class="dim">'+k+"</small></button>").join("")+'<button class="btn" data-tg="new">⌘ New tag…</button>'+(rem&&tg.tags.some(t=>!rem.has(t.name))?'<button class="btn" data-tg="pushall">↑ Push all tags</button>':"")+"</div></div>"
+   +'<div class="box"><h4>Tags · '+(tg.tags||[]).length+"</h4>"+(tg.error?'<p class="warnt">'+esc(tg.error)+"</p>":"")+((tg.tags||[]).length?'<div class="lst">'+tg.tags.map(t=>'<div class="li" data-tag="'+esc(t.name)+'"><span class="fn"><b>'+esc(t.name)+"</b> "+(t.annotated?"":'<span class="pill">lightweight</span>')
+     +(rem?(rem.has(t.name)?'<span class="pill g">on GitHub</span>':'<span class="pill y">local only</span>'):"")+"<br><small><code>"+esc(t.commit.slice(0,7))+"</code> · "+esc(t.ago)+(t.message?" · "+esc(t.message):"")+"</small></span>"
+     +(rem&&!rem.has(t.name)?'<button class="btn" data-tg="push">↑ Push</button>':"")+'<button class="btn ghost" data-tg="release">Release</button><button class="btn ghost" data-tg="del">Delete</button>'+(rem&&rem.has(t.name)?'<button class="btn ghost" data-tg="delremote" title="Delete the tag on GitHub">Delete on GitHub</button>':"")+"</div>").join("")+"</div>":"")+"</div>"
+   +'<div class="box"><h4>GitHub releases</h4>'+(rl.error?'<p class="warnt">'+esc(rl.error)+"</p>":(rl.releases.length?'<div class="lst">'+rl.releases.map(x=>'<div class="li" data-rid="'+x.id+'"><span class="fn"><b>'+esc(x.name)+"</b> "+(x.draft?'<span class="pill">draft</span>':"")+(x.prerelease?'<span class="pill y">pre-release</span>':"")
+     +'<br><small>'+esc(x.tag)+" · "+esc(x.author)+" · "+agoISO(x.at)+(x.assets.length?" · "+x.assets.map(a=>'<a target="_blank" rel="noopener" href="'+esc(a.url)+'">'+esc(a.name)+"</a> ("+fmt(a.size)+(a.downloads?", "+a.downloads+" downloads":"")+")").join(", "):"")+"</small>"
+     +(x.body?'<details><summary class="dim">Notes</summary><div class="mdb">'+md(x.body)+"</div></details>":"")+'</span><a class="btn ghost" target="_blank" rel="noopener" href="'+esc(x.url)+'">Open ↗</a><button class="btn ghost" data-rd>Delete</button></div>').join("")+"</div>":"<p>No releases yet. Pick a version above to make the first one.</p>"))+"</div></div>";
+  $("#view")._tg=tg;
+}
+async function tagDialog(at){
+  const v=await dialog("New tag",'<label>Tag name</label><input id="tgn" placeholder="v1.2.0" value="'+esc(bump(($("#view")._tg||{}).latest||"","patch"))+'"><label>Message (makes an annotated tag, recommended for releases)</label><input id="tgm" placeholder="What is in this version"><p class="dim">At '+(at?"commit <code>"+esc(at.slice(0,7))+"</code>":"the current commit (HEAD)")+'.</p><label class="ck"><input type="checkbox" id="tgp" checked> Push it to GitHub</label>',
+    [{label:"Cancel",value:null},{label:"Create tag",kind:"pri",value:w=>({tag:w.querySelector("#tgn").value.trim(),message:w.querySelector("#tgm").value.trim(),push:w.querySelector("#tgp").checked}),check:w=>!!w.querySelector("#tgn").value.trim()}]);
+  if(!v)return;const r=await act("tag_create",{tag:v.tag,message:v.message||v.tag,...(at?{hash:at}:{})});
+  if(r&&!r.exit_code&&v.push)await act("tag_push",{tag:v.tag});if(tab=="releases")showReleases()}
+async function releaseDialog(tag){
+  if(!needTok("Creating a release"))return;const tg=$("#view")._tg||{},exists=(tg.tags||[]).some(t=>t.name==tag),prev=(tg.tags||[]).map(t=>t.name).find(t=>t!=tag)||"";
+  const v=await dialog("New release "+tag,'<label>Title</label><input id="rln" value="'+esc(tag)+'"><label>Notes <button class="btn ghost" id="rlg" type="button">Write them from the merged PRs</button></label><textarea id="rlb" rows="9" placeholder="Leave empty to let GitHub write notes from the merged pull requests"></textarea>'
+    +(exists?'<p class="dim">Uses the existing tag '+esc(tag)+(tg.remote&&!tg.remote.includes(tag)?' (Loom will push it first)':"")+".</p>":'<label>Make the tag from branch</label><input id="rlt" value="'+esc(dflt[path]||st.branch||"main")+'">')
+    +'<div class="row"><label class="ck"><input type="checkbox" id="rld"> Draft</label><label class="ck"><input type="checkbox" id="rlp"'+(/-(alpha|beta|rc)/.test(tag)?" checked":"")+"> Pre-release</label></div>",
+    [{label:"Cancel",value:null},{label:"Publish release",kind:"pri",value:w=>({name:w.querySelector("#rln").value,body:w.querySelector("#rlb").value,target:exists?"":(w.querySelector("#rlt")||{}).value||"",draft:w.querySelector("#rld").checked,prerelease:w.querySelector("#rlp").checked})}],
+    {wide:true,init:w=>{w.querySelector("#rlg").onclick=async()=>{try{const n=await post("/api/gh/release_notes",{path,token:tok(),tag,previous:prev,target:exists?"":(w.querySelector("#rlt")||{}).value||""});w.querySelector("#rlb").value=n.body||""}catch(e){toast(e.message,"bad")}}}});
+  if(!v)return;
+  if(exists&&tg.remote&&!tg.remote.includes(tag)){const r=await act("tag_push",{tag});if(!r||r.exit_code)return}
+  try{const x=await post("/api/gh/release_create",{path,token:tok(),tag,...v,generate_notes:!v.body.trim()});toast('Release <a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(tag)+"</a> published.","ok",[],true);showReleases()}catch(e){toast(e.message,"bad")}
+}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="releases")return;const t=e.target;
+  const rel=t.closest("[data-rel]");if(rel){releaseDialog(rel.dataset.rel);return}
+  const rd=t.closest("[data-rd]");if(rd){const id=+rd.closest("[data-rid]").dataset.rid;if(!needTok("Deleting a release")||!confirmD("Delete this release on GitHub? The tag stays."))return;
+    try{await post("/api/gh/release_delete",{path,token:tok(),id});showReleases()}catch(err){toast(err.message,"bad")}return}
+  const g=t.closest("[data-tg]");if(!g)return;const k=g.dataset.tg,name=(g.closest("[data-tag]")||{}).dataset?.tag;
+  if(k=="new")return tagDialog();if(k=="pushall"){await act("tag_push_all");return showReleases()}
+  if(k=="release")return releaseDialog(name);
+  if(k=="push")await act("tag_push",{tag:name});
+  if(k=="del"){if(!confirmD("Delete the local tag "+name+"?"))return;await act("tag_delete",{tag:name})}
+  if(k=="delremote"){if(!confirmD("Delete the tag "+name+" on GitHub? Anyone using it to download that version will lose it."))return;await act("tag_delete_remote",{tag:name})}
+  showReleases()});
+
+/* ---- 11. Blame and file history ---- */
+let hsq={file:"",mode:"blame",rev:""};
+async function showHistory(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  if(!hsq.file&&curDiff)hsq.file=curDiff.file;
+  const ls=await api("ls"),files=ls.exit_code?[]:ls.stdout.split("\0").filter(Boolean);
+  if(tab!="history")return;
+  $("#view").innerHTML='<div class="pane"><div class="wsum"><b>History</b><input id="hsf" list="hsfl" placeholder="file, e.g. src/app.py" value="'+esc(hsq.file)+'" style="flex:1;min-width:220px"><datalist id="hsfl">'+files.slice(0,5000).map(f=>"<option>"+esc(f)+"</option>").join("")+"</datalist>"
+   +'<span class="seg"><button class="btn'+(hsq.mode=="blame"?" pri":" ghost")+'" data-hm="blame">Blame</button><button class="btn'+(hsq.mode=="log"?" pri":" ghost")+'" data-hm="log">File history</button></span></div><div id="hsv">'
+   +(hsq.file?'<p class="dim">Loading…</p>':'<div class="box"><p><b>Blame</b> shows who last changed each line, and in which commit. <b>File history</b> lists every commit that touched a file, following renames.</p><p class="dim">Pick a file above, or open a file in the Diff tab first.</p></div>')+"</div></div>";
+  $("#hsf").onchange=e=>{hsq.file=e.target.value.trim();hsq.rev="";showHistory()};
+  if(!hsq.file)return;
+  const out=$("#hsv");
+  if(hsq.mode=="blame"){
+    let j;try{j=await post("/api/blame",{path,file:hsq.file,rev:hsq.rev})}catch(e){out.innerHTML='<div class="box warnb"><p>'+esc(e.message)+"</p></div>";return}
+    if(tab!="history")return;
+    const ts=Object.values(j.commits).map(c=>c.time).filter(Boolean),lo=Math.min(...ts),hi=Math.max(...ts);let prev="";
+    out.innerHTML=(hsq.rev?'<p class="dim">At commit <code>'+esc(hsq.rev.slice(0,7))+'</code> <button class="btn ghost" data-hr="">Back to now</button></p>':"")
+      +'<table class="bl">'+j.lines.map(l=>{const c=j.commits[l.h],first=l.h!=prev;prev=l.h;const age=c.uncommitted||hi==lo?1:(c.time-lo)/(hi-lo);
+        return'<tr class="'+(first?"bf":"")+'"><td class="bh" style="--age:'+age.toFixed(2)+'"'+(first&&!c.uncommitted?' data-bc="'+l.h+'" title="'+esc(c.summary)+'"':"")+">"
+          +(first?(c.uncommitted?'<span class="pill y">not committed</span>':"<code>"+l.h.slice(0,7)+"</code> "+esc(c.author.slice(0,14))+' <span class="dim">'+agoISO(new Date(c.time*1000).toISOString())+"</span>"):"")+'</td><td class="bn">'+l.n+"</td><td>"+esc(l.t)+"</td></tr>"}).join("")+"</table>";
+  }else{
+    let j;try{j=await post("/api/file_history",{path,file:hsq.file})}catch(e){out.innerHTML='<div class="box warnb"><p>'+esc(e.message)+"</p></div>";return}
+    if(tab!="history")return;
+    out.innerHTML=j.commits.length?'<div class="lst">'+j.commits.map(c=>'<div class="li" data-hc="'+c.h+'" data-hf="'+esc(c.file)+'"><code>'+c.short+'</code><span class="fn"><b>'+esc(c.subject)+"</b><br><small>"+esc(c.author)+" · "+esc(c.ago)+(c.file!=hsq.file?" · as "+esc(c.file):"")+(c.change=="R"?" · renamed":c.change=="A"?" · created":"")+"</small></span>"
+      +'<button class="btn ghost" data-hx="show">Changes</button><button class="btn ghost" data-hx="blame">Blame here</button><button class="btn ghost" data-hx="commit">Commit…</button></div>').join("")+'</div><pre id="hsd" class="hsd" hidden></pre>':'<div class="box"><p>No commits touch this file yet.</p></div>';
+  }
+}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="history")return;const t=e.target;
+  const m=t.closest("[data-hm]");if(m){hsq.mode=m.dataset.hm;if(hsq.mode=="log")hsq.rev="";showHistory();return}
+  const hr=t.closest("[data-hr]");if(hr){hsq.rev="";showHistory();return}
+  const bc=t.closest("[data-bc]");if(bc){commitPanel(bc.dataset.bc);return}
+  const hx=t.closest("[data-hx]");if(hx){const row=hx.closest("[data-hc]"),h=row.dataset.hc;
+    if(hx.dataset.hx=="commit")return commitPanel(h);
+    if(hx.dataset.hx=="blame"){hsq.rev=h;hsq.mode="blame";return showHistory()}
+    const r=await post("/api/show_file",{path,hash:h,file:row.dataset.hf}).catch(e=>({stdout:e.message})),d=$("#hsd");d.hidden=false;
+    d.innerHTML=esc(r.stdout||r.stderr||"").split("\n").map(l=>'<span class="'+(l[0]=="+"?"a":l[0]=="-"?"d":l.startsWith("@@")?"h":"")+'">'+l+"</span>").join("\n");row.after(d)}
+});
+
+/* ---- 13. Stash list ---- */
+async function showStashes(){
+  if(rmap||!path){view("Open a local repo first.");return}
+  const r=await api("stash_list");if(tab!="stashes")return;
+  const L=r.stdout.split("\n").filter(Boolean).map(l=>{const [ref,msg,ago,h]=l.split("\x1f");return{ref,msg,ago,h}});
+  $("#view").innerHTML='<div class="pane"><div class="box okb"><h4>Stash your changes</h4><p class="dim">Puts your uncommitted work on a shelf so you can switch branches. Nothing is lost.</p><div class="row"><input id="stm" placeholder="What are you shelving? (optional)" style="flex:1"><label class="ck"><input type="checkbox" id="stu" checked> include new files</label><label class="ck" title="Stash only what is not staged"><input type="checkbox" id="stk"> keep staged</label><button class="btn pri" data-sx="push"'+(st.files&&st.files.length?"":" disabled")+">Stash</button></div></div>"
+   +'<div class="box"><h4>Stashes · '+L.length+"</h4>"+(L.length?'<div class="lst">'+L.map(s=>{const on=(s.msg.match(/^(?:WIP on|On) ([^:]+):/)||[])[1]||"";return'<div class="li" data-st="'+esc(s.ref)+'"><code>'+esc(s.ref)+'</code><span class="fn"><b>'+esc(s.msg.replace(/^(?:WIP on|On) [^:]+: ?/,""))+"</b><br><small>"+(on?"from "+esc(on)+" · ":"")+esc(s.ago)+"</small></span>"
+     +'<button class="btn ghost" data-sx="show">Preview</button><button class="btn" data-sx="apply" title="Bring the changes back and keep the stash">Apply</button><button class="btn" data-sx="pop" title="Bring the changes back and remove the stash">Pop</button><button class="btn ghost" data-sx="branch" title="New branch from where the stash was made, with the changes applied">⎇ Branch</button><button class="btn ghost" data-sx="drop">Drop</button></div>'}).join("")+'</div><pre id="stv" class="hsd" hidden></pre>':"<p>No stashes.</p>")+"</div></div>";
+}
+$("#view").addEventListener("click",async e=>{
+  if(tab!="stashes")return;const b=e.target.closest("[data-sx]");if(!b)return;const k=b.dataset.sx,row=b.closest("[data-st]"),ref=row&&row.dataset.st;
+  if(k=="push"){await act("stash_push",{message:$("#stm").value.trim(),untracked:$("#stu").checked,keep_index:$("#stk").checked});return showStashes()}
+  if(k=="show"){const r=await api("stash_show",{ref}),d=$("#stv");d.hidden=false;d.innerHTML=esc(r.stdout||r.stderr).split("\n").map(l=>'<span class="'+(l[0]=="+"?"a":l[0]=="-"?"d":l.startsWith("@@")?"h":"")+'">'+l+"</span>").join("\n");row.after(d);return}
+  if(k=="drop"&&!confirmD("Drop "+ref+"? Its changes are deleted."))return;
+  let br="";if(k=="branch"){br=prompt("Name for the new branch:");if(!br)return}
+  const r=await act({apply:"stash_apply",pop:"stash_pop_ref",drop:"stash_drop",branch:"stash_branch"}[k],{ref,branch:br.trim()});
+  if(st.op&&st.op.conflicts&&st.op.conflicts.length)setTab("conflicts");else showStashes()});
+
+/* ---- 12. clone, amend, undo ---- */
+async function cloneDialog(){
+  const home=path?path.replace(/[\\/][^\\/]+[\\/]?$/,""):"";
+  const v=await dialog("Clone a repository",'<label>Repository</label><input id="clu" placeholder="owner/repo, https://github.com/owner/repo or git@github.com:owner/repo.git"><label>Into folder</label><div class="row" style="margin-top:0"><input id="cld" value="'+esc(home)+'" style="flex:1"><button type="button" class="btn pick" data-for="cld">📁 Browse</button></div><label>Folder name (optional)</label><input id="cln" placeholder="same as the repo"><p class="dim">Private repos use the token in the token box. It is not saved into the clone.</p>',
+    [{label:"Cancel",value:null},{label:"⤓ Clone",kind:"pri",check:w=>{const ok=w.querySelector("#clu").value.trim()&&w.querySelector("#cld").value.trim();if(!ok)shake(w.querySelector("#clu"));return!!ok},value:w=>({url:w.querySelector("#clu").value.trim(),dest:w.querySelector("#cld").value.trim(),name:w.querySelector("#cln").value.trim()})}]);
+  if(!v)return;const d=runCard();
+  const r=await post("/api/clone",{...v,token:tok()}).catch(e=>({command:"git clone "+v.url,stdout:"",stderr:e.message,exit_code:1,duration:0}));
+  fillCard(d,r,null);if(!r.exit_code&&r.path){toast("Cloned into "+r.path);switchRepo(r.path,"tree")}
+}
+async function amendLast(){
+  if(!path)return;const msg=$("#msg").value.trim(),staged=(st.files||[]).some(f=>f.x!=" "&&f.x!="?");
+  if(!msg&&!staged){toast("Stage changes to add them to the last commit, or type a new message in the box to reword it.","bad");shake($("#msg"));return}
+  const pushed=st.up&&!st.ahead;
+  if(!confirmD((staged?"Add the staged changes to":"Reword")+" the last commit"+(msg?" with the new message":"")+"?"+(pushed?"\n\n⚠ That commit is already on GitHub. Amending rewrites it, so you will need to force-push (Push will offer it), and anyone who pulled it will have to re-sync.":"")))return;
+  const r=await act("amend",msg?{message:msg}:{});if(r&&!r.exit_code&&msg){$("#msg").value="";saveRepoState()}
+}
+async function undoLast(){
+  if(!path||!confirmD("Undo the last commit? Its changes stay staged, so nothing is lost."+(st.up&&!st.ahead?"\n\n⚠ That commit is already on GitHub.":"")))return;
+  const m=await api("raw",{cmd:"log -1 --format=%B"});const r=await act("reset_soft");if(r&&!r.exit_code&&!$("#msg").value.trim()){$("#msg").value=m.stdout.trim();saveRepoState()}
+}
+$("#clb").onclick=cloneDialog;$("#amb").onclick=amendLast;$("#undob").onclick=undoLast;
 
 applyAll();
 loadServerSettings();

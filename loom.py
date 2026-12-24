@@ -4,7 +4,7 @@ import argparse, base64, difflib, filecmp, hashlib, json, shutil, sys, os, re, s
 import urllib.error, urllib.request
 from pathlib import Path
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
@@ -229,6 +229,46 @@ def build(action, a):
         return ["rm", "--", need(a.get("file"), "file")]
     if action == "show_base":   # rewrite conflict markers with the common-ancestor section
         return ["checkout", "--conflict=diff3", "--", need(a.get("file"), "file")]
+    # ---- buttons for things you'd otherwise type --------------------------------
+    if action == "amend":     # fold the staged changes (and/or a new message) into the last commit
+        msg = (a.get("message") or "").strip()
+        return ["commit", "--amend", *(["-m", msg] if msg else ["--no-edit"])]
+    if action in ("revert", "cherry_pick"):
+        h = commit_id(a.get("hash"))
+        mainline = ["-m", "1"] if a.get("merge") else []
+        return (["revert", "--no-edit"] if action == "revert" else ["cherry-pick"]) + mainline + [h]
+    if action == "branch_at":
+        return ["branch", need(a.get("branch"), "branch"), commit_id(a.get("hash"))]
+    if action == "reset_soft":   # undo the last commit but keep its changes staged
+        return ["reset", "--soft", "HEAD~1"]
+    # ---- tags --------------------------------------------------------------------
+    if action == "tag_create":
+        t = tag_name(a.get("tag"))
+        at = [commit_id(a["hash"])] if a.get("hash") else []
+        msg = (a.get("message") or "").strip()
+        return ["tag", *(["-a", t, "-m", msg] if msg else [t]), *at]
+    if action == "tag_delete":
+        return ["tag", "-d", tag_name(a.get("tag"))]
+    if action == "tag_push":
+        return ["push", "origin", "refs/tags/" + tag_name(a.get("tag"))]
+    if action == "tag_push_all":
+        return ["push", "origin", "--tags"]
+    if action == "tag_delete_remote":
+        return ["push", "origin", "--delete", "refs/tags/" + tag_name(a.get("tag"))]
+    # ---- stashes -----------------------------------------------------------------
+    if action == "stash_list":
+        return ["stash", "list", "--format=%gd%x1f%gs%x1f%cr%x1f%H"]
+    if action == "stash_push":
+        msg = (a.get("message") or "").strip()
+        return ["stash", "push", *(["-u"] if a.get("untracked", True) else []),
+                *(["--keep-index"] if a.get("keep_index") else []), *(["-m", msg] if msg else [])]
+    if action in ("stash_show", "stash_apply", "stash_pop_ref", "stash_drop"):
+        ref = stash_ref(a.get("ref"))
+        return {"stash_show": ["stash", "show", "-p", "--include-untracked", "--no-color", ref],
+                "stash_apply": ["stash", "apply", ref], "stash_pop_ref": ["stash", "pop", ref],
+                "stash_drop": ["stash", "drop", ref]}[action]
+    if action == "stash_branch":
+        return ["stash", "branch", need(a.get("branch"), "branch"), stash_ref(a.get("ref"))]
     if action == "raw":  # command bar: "git log --oneline -10"
         parts = shlex.split(a.get("cmd", ""))
         if parts and parts[0] == "git":
@@ -239,13 +279,28 @@ def build(action, a):
     raise HTTPException(400, "unknown action")
 
 
+def commit_id(v):
+    v = (v or "").strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{4,40}", v):
+        raise HTTPException(400, "invalid commit")
+    return v
+
+
+def stash_ref(v):
+    v = (v or "").strip()
+    if not re.fullmatch(r"stash@\{\d+\}", v):
+        raise HTTPException(400, "invalid stash")
+    return v
+
+
 class Req(BaseModel):
     path: str
     action: str
     args: dict = {}
 
 
-NET = {"fetch", "pull", "pull_rebase", "pull_merge", "pull_ff", "push", "push_force", "delete_remote_branch"}
+NET = {"fetch", "pull", "pull_rebase", "pull_merge", "pull_ff", "push", "push_force", "delete_remote_branch",
+       "tag_push", "tag_push_all", "tag_delete_remote"}
 
 
 def repo_dir(path):
@@ -283,9 +338,17 @@ def run(r: Req):
         return run_git([op, "--" + verb], cwd)
     if r.action in ("stage_hunk", "unstage_hunk", "discard_hunk"):
         return hunk_apply(cwd, r.action, a)
+    args = build(r.action, a)
+    if args[0] == "commit" and not a.get("allow_secrets"):      # Commit, Amend, and `git commit` typed in the bar
+        found = scan_staged(cwd)
+        if found:
+            return blocked(found, "git " + shlex.join(args))
     if r.action in NET:
-        return git_net(build(r.action, a), cwd, a.get("token", ""))
-    return run_git(build(r.action, a), cwd)
+        return git_net(args, cwd, a.get("token", ""))
+    res = run_git(args, cwd)
+    if r.action == "stash_show" and res["exit_code"] and "include-untracked" in res["stderr"]:
+        res = run_git([x for x in args if x != "--include-untracked"], cwd)      # git older than 2.32
+    return res
 
 
 # ---- Repository state: rebase / merge / cherry-pick in progress, conflicts ----------
@@ -517,24 +580,29 @@ def gh(path, token, method="GET", body=None):
             raw = f.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        msg = ""
-        try:
-            j = json.load(e)
-            msg = j.get("message", "")
-            errs = [x.get("message") or x.get("code", "") for x in j.get("errors", []) if isinstance(x, dict)]
-            if errs:
-                msg += ": " + "; ".join(e2 for e2 in errs if e2)
-        except Exception:
-            pass
-        base = {404: "not found (private repo? add a token with access to it)",
-                403: "GitHub refused (rate limit, or the token lacks permission)",
-                401: "GitHub rejected the token",
-                405: "GitHub can't do that right now",
-                409: "conflict on GitHub",
-                422: "GitHub couldn't process it"}.get(e.code, f"GitHub error {e.code}")
-        raise HTTPException(400, base + (" - " + msg if msg else ""))
+        raise gh_error(e)
     except Exception as e:
         raise HTTPException(400, f"cannot reach GitHub: {e}")
+
+
+def gh_error(e):
+    """Turn GitHub's HTTP error into a short, plain message."""
+    msg = ""
+    try:
+        j = json.load(e)
+        msg = j.get("message", "")
+        errs = [x.get("message") or x.get("code", "") for x in j.get("errors", []) if isinstance(x, dict)]
+        if errs:
+            msg += ": " + "; ".join(e2 for e2 in errs if e2)
+    except Exception:
+        pass
+    base = {404: "not found (private repo? add a token with access to it)",
+            403: "GitHub refused (rate limit, or the token lacks permission)",
+            401: "GitHub rejected the token",
+            405: "GitHub can't do that right now",
+            409: "conflict on GitHub",
+            422: "GitHub couldn't process it"}.get(e.code, f"GitHub error {e.code}")
+    return HTTPException(400, base + (" - " + msg if msg else ""))
 
 
 @app.post("/api/remote")
@@ -986,7 +1054,7 @@ def pr_json(p):
     return {"number": p["number"], "title": p["title"], "head": p["head"]["ref"], "base": p["base"]["ref"],
             "user": (p.get("user") or {}).get("login", ""), "draft": p.get("draft", False), "url": p["html_url"],
             "same_repo": ((p["head"].get("repo") or {}).get("full_name") == p["base"]["repo"]["full_name"]),
-            "updated": p.get("updated_at", "")}
+            "updated": p.get("updated_at", ""), "sha": p["head"].get("sha", "")}
 
 
 @app.post("/api/gh/info")
@@ -1057,6 +1125,7 @@ class PRMerge(BaseModel):
     number: int
     method: str = "merge"          # merge | squash | rebase
     delete_branch: bool = False
+    allow_failing: bool = False    # the person saw the failing/unfinished checks and merges anyway
 
 
 @app.post("/api/gh/pr_merge")
@@ -1065,6 +1134,11 @@ def pr_merge(r: PRMerge):
     if r.method not in ("merge", "squash", "rebase"):
         raise HTTPException(400, "method must be merge, squash or rebase")
     p = gh(f"/repos/{repo}/pulls/{r.number}", r.token)
+    ck = commit_checks(repo, p["head"]["sha"], r.token)
+    if ck["state"] in ("failure", "pending") and not r.allow_failing:
+        bad = [i["name"] for i in ck["items"] if i.get("conclusion") in FAILED or i.get("status") != "completed"]
+        raise HTTPException(400, ("CHECKS_FAILED: " if ck["state"] == "failure" else "CHECKS_PENDING: ")
+                            + ", ".join(bad[:8]))
     if p.get("mergeable") is False:
         raise HTTPException(400, "GitHub says this PR has conflicts with its base. Pull the base into the branch "
                                  "(Sync tab: Rebase onto / Merge in), resolve, push, then try again.")
@@ -1090,6 +1164,1143 @@ class PRClose(BaseModel):
 def pr_close(r: PRClose):
     repo = origin_repo(repo_dir(r.path))
     return pr_json(gh(f"/repos/{repo}/pulls/{r.number}", r.token, "PATCH", {"state": "closed"}))
+
+
+# ---- GitHub Actions: checks, runs, job logs, re-run / cancel / start, approvals ----------
+class _DropAuthOnRedirect(urllib.request.HTTPRedirectHandler):
+    """Job logs redirect to a storage host: never send the GitHub token there."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urlsplit(newurl).hostname != urlsplit(req.full_url).hostname:
+            new.remove_header("Authorization")
+        return new
+
+
+def gh_raw(path, token):
+    """GET a GitHub API path that answers with text (job logs), following redirects."""
+    h = {"User-Agent": "loom", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    if token:
+        h["Authorization"] = "Bearer " + token
+    try:
+        op = urllib.request.build_opener(_DropAuthOnRedirect)
+        with op.open(urllib.request.Request("https://api.github.com" + path, headers=h), timeout=30) as f:
+            return f.read(LOG_MAX).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        raise gh_error(e)
+    except Exception as e:
+        raise HTTPException(400, f"cannot reach GitHub: {e}")
+
+
+LOG_MAX = 8 * 1024 * 1024
+FAILED = {"failure", "timed_out", "startup_failure", "cancelled", "action_required"}
+RUNNING = {"queued", "in_progress", "waiting", "requested", "pending"}
+
+
+def check_state(items):
+    """items: [{status, conclusion}] -> overall badge: failure | pending | success | none."""
+    if not items:
+        return "none"
+    if any(i.get("conclusion") in FAILED for i in items):
+        return "failure"
+    if any(i.get("status") in RUNNING or (i.get("status") != "completed" and not i.get("conclusion")) for i in items):
+        return "pending"
+    return "success"
+
+
+def summary(items):
+    return {"state": check_state(items), "total": len(items),
+            "passed": sum(i.get("conclusion") in ("success", "neutral", "skipped") for i in items),
+            "failed": sum(i.get("conclusion") in FAILED for i in items),
+            "pending": sum(i.get("status") != "completed" for i in items),
+            "items": items}
+
+
+_cache = {}
+
+
+def cached(key, ttl, fn):
+    hit = _cache.get(key)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    v = fn()
+    _cache[key] = (time.time(), v)
+    return v
+
+
+def commit_checks(repo, sha, token):
+    """Every check on one commit: GitHub check runs plus classic commit statuses."""
+    def load():
+        items = []
+        try:
+            for c in gh(f"/repos/{repo}/commits/{sha}/check-runs?per_page=100", token).get("check_runs", []):
+                items.append({"name": c["name"], "status": c["status"], "conclusion": c.get("conclusion"),
+                              "url": c.get("html_url") or c.get("details_url") or "", "kind": "check"})
+            st = gh(f"/repos/{repo}/commits/{sha}/status", token)
+            for s in st.get("statuses", []):
+                state = s.get("state")
+                items.append({"name": s.get("context", "status"), "kind": "status", "url": s.get("target_url") or "",
+                              "status": "completed" if state in ("success", "failure", "error") else "pending",
+                              "conclusion": {"success": "success", "failure": "failure", "error": "failure"}.get(state)})
+        except HTTPException as e:
+            if "not found" in str(e.detail) or "couldn't process" in str(e.detail):
+                return summary([])          # the commit isn't on GitHub (yet)
+            raise
+        return summary(items)
+    return cached(("cc", repo, sha, bool(token)), 15, load)
+
+
+def recent_runs(repo, token, extra=""):
+    return cached(("runs", repo, extra, bool(token)), 10,
+                  lambda: gh(f"/repos/{repo}/actions/runs?per_page=100{extra}", token).get("workflow_runs", []))
+
+
+def run_json(w):
+    return {"id": w["id"], "name": w.get("name") or w.get("display_title") or "workflow",
+            "title": w.get("display_title") or (w.get("head_commit") or {}).get("message", "").split("\n")[0],
+            "number": w.get("run_number"), "attempt": w.get("run_attempt", 1), "event": w.get("event"),
+            "branch": w.get("head_branch"), "sha": w.get("head_sha", ""), "status": w.get("status"),
+            "conclusion": w.get("conclusion"), "url": w.get("html_url"), "created": w.get("created_at", ""),
+            "updated": w.get("updated_at", ""), "workflow_id": w.get("workflow_id"),
+            "actor": (w.get("actor") or {}).get("login", ""), "path": w.get("path", "")}
+
+
+class Checks(BaseModel):
+    path: str
+    token: str = ""
+    shas: list[str] = []
+
+
+@app.post("/api/gh/checks")
+def gh_checks(r: Checks):
+    """Badges for many commits from one call: the latest Actions run of each workflow per commit."""
+    repo = origin_repo(repo_dir(r.path))
+    want = {s for s in r.shas[:300] if re.fullmatch(r"[0-9a-f]{40}", s)}
+    latest = {}
+    for w in recent_runs(repo, r.token):
+        if w.get("head_sha") in want:
+            k = (w["head_sha"], w.get("workflow_id"))
+            if k not in latest or (w.get("run_number") or 0) > (latest[k].get("run_number") or 0):
+                latest[k] = w
+    out = {}
+    for (sha, _), w in latest.items():
+        out.setdefault(sha, []).append({"name": w.get("name"), "status": w.get("status"),
+                                        "conclusion": w.get("conclusion"), "url": w.get("html_url"), "id": w["id"]})
+    return {"repo": repo, "checks": {s: summary(v) for s, v in out.items()}}
+
+
+class Sha(BaseModel):
+    path: str
+    token: str = ""
+    sha: str
+
+
+@app.post("/api/gh/commit_checks")
+def gh_commit_checks(r: Sha):
+    repo = origin_repo(repo_dir(r.path))
+    if not re.fullmatch(r"[0-9a-f]{7,40}", r.sha):
+        raise HTTPException(400, "invalid commit")
+    return commit_checks(repo, r.sha, r.token)
+
+
+class Runs(BaseModel):
+    path: str
+    token: str = ""
+    branch: str = ""
+    workflow: int = 0
+    status: str = ""
+
+
+def local_workflows(cwd):
+    d = Path(cwd) / ".github" / "workflows"
+    return {f".github/workflows/{p.name}": p for p in d.glob("*.y*ml")} if d.is_dir() else {}
+
+
+@app.post("/api/gh/runs")
+def gh_runs(r: Runs):
+    cwd = repo_dir(r.path)
+    repo = origin_repo(cwd)
+    q = ""
+    if r.branch:
+        q += "&branch=" + quote(r.branch, safe="")
+    if r.status in ("failure", "success", "in_progress", "queued", "waiting", "completed", "cancelled"):
+        q += "&status=" + r.status
+    base = f"/repos/{repo}/actions/workflows/{r.workflow}/runs" if r.workflow else f"/repos/{repo}/actions/runs"
+    runs = [run_json(w) for w in gh(f"{base}?per_page=40{q}", r.token).get("workflow_runs", [])]
+    local = local_workflows(cwd)
+    wfs = []
+    for w in gh(f"/repos/{repo}/actions/workflows?per_page=100", r.token).get("workflows", []):
+        f = local.get(w["path"])
+        text = f.read_text(errors="replace") if f else ""
+        wfs.append({"id": w["id"], "name": w["name"], "path": w["path"], "state": w["state"],
+                    "local": bool(f), "dispatch": "workflow_dispatch" in text if f else None})
+    for p in local:                     # committed here but not on GitHub yet (not pushed)
+        if not any(w["path"] == p for w in wfs):
+            wfs.append({"id": 0, "name": p.rsplit("/", 1)[-1], "path": p, "state": "not_pushed", "local": True,
+                        "dispatch": "workflow_dispatch" in local[p].read_text(errors="replace")})
+    return {"repo": repo, "runs": runs, "workflows": wfs,
+            "branch": run_git(["symbolic-ref", "--short", "-q", "HEAD"], cwd)["stdout"].strip()}
+
+
+class RunId(BaseModel):
+    path: str
+    token: str = ""
+    run_id: int
+
+
+@app.post("/api/gh/run_jobs")
+def gh_run_jobs(r: RunId):
+    repo = origin_repo(repo_dir(r.path))
+    run = run_json(gh(f"/repos/{repo}/actions/runs/{r.run_id}", r.token))
+    jobs = []
+    for j in gh(f"/repos/{repo}/actions/runs/{r.run_id}/jobs?per_page=100", r.token).get("jobs", []):
+        jobs.append({"id": j["id"], "name": j["name"], "status": j["status"], "conclusion": j.get("conclusion"),
+                     "url": j.get("html_url"), "started": j.get("started_at"), "completed": j.get("completed_at"),
+                     "steps": [{"n": s.get("number"), "name": s["name"], "status": s["status"],
+                                "conclusion": s.get("conclusion")} for s in j.get("steps") or []]})
+    pending = []
+    if run["status"] == "waiting":
+        for p in gh(f"/repos/{repo}/actions/runs/{r.run_id}/pending_deployments", r.token):
+            env = p.get("environment") or {}
+            pending.append({"env_id": env.get("id"), "env": env.get("name"), "can_approve": p.get("current_user_can_approve"),
+                            "wait_timer": p.get("wait_timer", 0),
+                            "reviewers": [(x.get("reviewer") or {}).get("login") or (x.get("reviewer") or {}).get("name", "")
+                                          for x in p.get("reviewers") or []]})
+    return {"run": run, "jobs": jobs, "pending": pending}
+
+
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+STAMP = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?")
+ERRISH = re.compile(r"(?i)(\berror\b(?!s? ?[:=]? ?0\b)|\bfailed\b|\bfailure\b|traceback \(most recent|\bexception\b|\bpanic:|"
+                    r"\bFAIL\b|npm ERR!|\bfatal:|exit (?:code|status) [1-9]|assert(?:ion)?error)")
+
+
+def parse_log(raw):
+    """Strip timestamps/colours, find step groups and the line where things went wrong."""
+    lines, groups, strong, weak = [], [], [], []
+    for ln in raw.splitlines():
+        t = ANSI.sub("", STAMP.sub("", ln))
+        i = len(lines)
+        if t.startswith("##[group]"):
+            groups.append({"at": i, "title": t[9:]})
+            t = "▸ " + t[9:]
+        elif t.startswith("##[endgroup]"):
+            continue
+        elif t.startswith("##[error]"):
+            strong.append(i)
+            t = "✗ " + t[9:]
+        elif t.startswith(("##[warning]", "##[notice]", "##[debug]", "##[command]", "##[section]")):
+            t = t.split("]", 1)[1]
+        elif ERRISH.search(t):
+            weak.append(i)
+        lines.append(t)
+    target = None
+    for s in strong:
+        start = max([g["at"] for g in groups if g["at"] <= s], default=0)
+        near = [w for w in weak if start <= w < s]
+        target = near[0] if near else s
+        break
+    if target is None and weak:
+        target = weak[0]
+    keep = 40000
+    cut = max(0, len(lines) - keep)
+    if cut:
+        lines = ["… (first %d lines cut)" % cut] + lines[cut:]
+        fix = lambda v: v - cut + 1 if v is not None and v >= cut else None
+        strong, weak = [fix(s) for s in strong if fix(s)], [fix(w) for w in weak if fix(w)]
+        groups = [{"at": fix(g["at"]), "title": g["title"]} for g in groups if fix(g["at"])]
+        target = fix(target)
+    return {"lines": lines, "groups": groups, "errors": strong, "suspects": weak, "target": target}
+
+
+class JobId(BaseModel):
+    path: str
+    token: str = ""
+    job_id: int
+
+
+@app.post("/api/gh/job_log")
+def gh_job_log(r: JobId):
+    repo = origin_repo(repo_dir(r.path))
+    if not r.token:
+        raise HTTPException(400, "GitHub only hands out job logs with a token (Actions: Read)")
+    return parse_log(gh_raw(f"/repos/{repo}/actions/jobs/{r.job_id}/logs", r.token))
+
+
+class RunAction(RunId):
+    action: str
+
+
+@app.post("/api/gh/run_action")
+def gh_run_action(r: RunAction):
+    repo = origin_repo(repo_dir(r.path))
+    if not r.token:
+        raise HTTPException(400, "re-running or cancelling needs a token (Actions: Read and write)")
+    tail = {"rerun": "rerun", "rerun_failed": "rerun-failed-jobs", "cancel": "cancel",
+            "force_cancel": "force-cancel"}.get(r.action)
+    if not tail:
+        raise HTTPException(400, "action must be rerun, rerun_failed, cancel or force_cancel")
+    gh(f"/repos/{repo}/actions/runs/{r.run_id}/{tail}", r.token, "POST", {})
+    _cache.clear()
+    return {"ok": True}
+
+
+def dispatch_inputs(text):
+    """The workflow_dispatch inputs of a workflow file. A small, indentation-based reader
+    (no YAML library): enough for the usual `inputs: name: {description, default, type, options}`."""
+    lines = text.splitlines()
+    ind = lambda s: len(s) - len(s.lstrip(" "))
+    val = lambda s: s.split(":", 1)[1].strip().strip("'\"") if ":" in s else ""
+    for i, l in enumerate(lines):
+        if re.match(r"^\s*workflow_dispatch\s*:\s*$", l):
+            base, j = ind(l), i + 1
+            while j < len(lines) and (not lines[j].strip() or ind(lines[j]) > base):
+                if re.match(r"^\s*inputs\s*:\s*$", lines[j]):
+                    return _inputs_block(lines, j + 1, ind(lines[j]), ind, val)
+                j += 1
+            return []
+    return []
+
+
+def _inputs_block(lines, j, base, ind, val):
+    out, cur, key_ind, opt_list = [], None, None, False
+    while j < len(lines):
+        l = lines[j]
+        if l.strip() and not l.lstrip().startswith("#"):
+            n = ind(l)
+            if n <= base:
+                break
+            s = l.strip()
+            if key_ind is None:
+                key_ind = n
+            if n == key_ind and s.endswith(":"):
+                cur = {"name": s[:-1].strip("'\""), "description": "", "default": "", "type": "string",
+                       "required": False, "options": []}
+                out.append(cur)
+                opt_list = False
+            elif cur is not None:
+                if s.startswith("- ") and opt_list:
+                    cur["options"].append(s[2:].strip().strip("'\""))
+                else:
+                    k = s.split(":", 1)[0].strip()
+                    opt_list = k == "options" and val(s) == ""
+                    if k == "options" and val(s).startswith("["):
+                        cur["options"] = [x.strip().strip("'\"") for x in val(s).strip("[]").split(",") if x.strip()]
+                    elif k == "required":
+                        cur["required"] = val(s).lower() == "true"
+                    elif k in ("description", "default", "type"):
+                        cur[k] = val(s)
+        j += 1
+    return out
+
+
+class WfInputs(BaseModel):
+    path: str
+    token: str = ""
+    workflow_path: str
+
+
+@app.post("/api/gh/workflow_inputs")
+def gh_workflow_inputs(r: WfInputs):
+    cwd = repo_dir(r.path)
+    if not re.fullmatch(r"\.github/workflows/[\w.-]+\.ya?ml", r.workflow_path):
+        raise HTTPException(400, "not a workflow file")
+    f = Path(cwd) / r.workflow_path
+    if f.is_file():
+        text = f.read_text(errors="replace")
+    else:
+        c = gh(f"/repos/{origin_repo(cwd)}/contents/{r.workflow_path}", r.token)
+        text = base64.b64decode(c.get("content", "")).decode("utf-8", "replace")
+    return {"dispatch": "workflow_dispatch" in text, "inputs": dispatch_inputs(text)}
+
+
+class Dispatch(BaseModel):
+    path: str
+    token: str = ""
+    workflow: str           # numeric id or file name, e.g. tests.yml
+    ref: str
+    inputs: dict = {}
+
+
+@app.post("/api/gh/dispatch")
+def gh_dispatch(r: Dispatch):
+    repo = origin_repo(repo_dir(r.path))
+    if not r.token:
+        raise HTTPException(400, "starting a workflow needs a token (Actions: Read and write)")
+    wf = r.workflow.rsplit("/", 1)[-1]
+    if not re.fullmatch(r"\d+|[\w.-]+\.ya?ml", wf):
+        raise HTTPException(400, "unknown workflow")
+    gh(f"/repos/{repo}/actions/workflows/{quote(wf)}/dispatches", r.token, "POST",
+       {"ref": need(r.ref, "branch"), "inputs": {str(k): str(v) for k, v in r.inputs.items()}})
+    _cache.clear()
+    return {"ok": True}
+
+
+class Approve(RunId):
+    env_ids: list[int]
+    state: str              # approved | rejected
+    comment: str = ""
+
+
+@app.post("/api/gh/deployment_review")
+def gh_deployment_review(r: Approve):
+    repo = origin_repo(repo_dir(r.path))
+    if r.state not in ("approved", "rejected"):
+        raise HTTPException(400, "state must be approved or rejected")
+    if not r.token:
+        raise HTTPException(400, "approving a deployment needs a token from a required reviewer")
+    gh(f"/repos/{repo}/actions/runs/{r.run_id}/pending_deployments", r.token, "POST",
+       {"environment_ids": r.env_ids, "state": r.state,
+        "comment": r.comment or ("Approved in Loom" if r.state == "approved" else "Rejected in Loom")})
+    _cache.clear()
+    return {"ok": True}
+
+
+# ---- Workflow templates: tests, Docker, Terraform -----------------------------------
+def detect_stack(cwd):
+    p = Path(cwd)
+    has = lambda *n: any((p / x).exists() for x in n)
+    if has("pyproject.toml", "requirements.txt", "setup.py", "setup.cfg"):
+        return "python"
+    if has("package.json"):
+        return "node"
+    if has("go.mod"):
+        return "go"
+    if has("Cargo.toml"):
+        return "rust"
+    return "generic"
+
+
+def tf_dirs(cwd):
+    root, out = Path(cwd), set()
+    for f in root.rglob("*.tf"):
+        rel = f.parent.relative_to(root)
+        if not (set(rel.parts) & (SKIP | {".terraform"})):
+            out.add(str(rel) if str(rel) != "." else ".")
+    return sorted(out)
+
+
+TEST_STEPS = {
+    "python": """      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
+          if [ -f pyproject.toml ]; then pip install -e ".[test]" 2>/dev/null || pip install -e . 2>/dev/null || true; fi
+          pip install pytest
+      - name: Run tests
+        run: python -m pytest -q
+""",
+    "node": """      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+""",
+    "go": """      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test ./...
+""",
+    "rust": """      - run: cargo test --all --locked
+""",
+    "generic": """      - name: Run tests
+        run: echo "Replace this step with your test command" && exit 1
+""",
+}
+
+
+def template_files(cwd, tid, o):
+    default = default_branch(cwd) or "main"
+    if tid == "tests":
+        stack = o.get("stack") or detect_stack(cwd)
+        if stack not in TEST_STEPS:
+            raise HTTPException(400, "unknown stack")
+        return "tests.yml", f"""name: Tests
+
+on:
+  push:
+    branches: [{default}]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+{TEST_STEPS[stack]}"""
+    if tid == "docker":
+        ctx = (o.get("context") or ".").strip("/") or "."
+        if not re.fullmatch(r"[\w./-]+", ctx) or ".." in ctx.split("/"):
+            raise HTTPException(400, "invalid build folder")
+        return "docker.yml", f"""name: Docker image
+
+on:
+  push:
+    branches: [{default}]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{{{ github.repository }}}}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{{{ github.actor }}}}
+          password: ${{{{ secrets.GITHUB_TOKEN }}}}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{{{ env.IMAGE }}}}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{{{version}}}}
+            type=sha
+      - name: Build (and push, except for pull requests)
+        uses: docker/build-push-action@v6
+        with:
+          context: {ctx}
+          push: ${{{{ github.event_name != 'pull_request' }}}}
+          tags: ${{{{ steps.meta.outputs.tags }}}}
+          labels: ${{{{ steps.meta.outputs.labels }}}}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+"""
+    if tid == "terraform":
+        wd = (o.get("dir") or (tf_dirs(cwd) or ["."])[0]).strip("/") or "."
+        env = (o.get("environment") or "production").strip()
+        if not re.fullmatch(r"[\w./-]+", wd) or ".." in wd.split("/") or not re.fullmatch(r"[\w.-]+", env):
+            raise HTTPException(400, "invalid folder or environment name")
+        return "terraform.yml", f"""name: Terraform
+
+on:
+  push:
+    branches: [{default}]
+    paths: ["{'**' if wd == '.' else wd + '/**'}", ".github/workflows/terraform.yml"]
+  pull_request:
+    paths: ["{'**' if wd == '.' else wd + '/**'}", ".github/workflows/terraform.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: {wd}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    # Cloud credentials: add them as repository secrets and pass them here, e.g.
+    # env:
+    #   AWS_ACCESS_KEY_ID: ${{{{ secrets.AWS_ACCESS_KEY_ID }}}}
+    #   AWS_SECRET_ACCESS_KEY: ${{{{ secrets.AWS_SECRET_ACCESS_KEY }}}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate -no-color
+      - run: terraform plan -input=false -no-color -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: {wd}/tfplan
+
+  apply:
+    # Runs only on the default branch, and waits in the "{env}" environment. Add required
+    # reviewers to that environment on GitHub (Settings > Environments) and Loom's Actions
+    # tab shows an Approve / Reject button before anything is applied.
+    needs: plan
+    if: github.ref == 'refs/heads/{default}' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: {env}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: {wd}
+      - run: terraform init -input=false
+      - run: terraform apply -input=false -no-color tfplan
+"""
+    raise HTTPException(400, "unknown template")
+
+
+TEMPLATES = [
+    {"id": "tests", "name": "Tests", "about": "Run the test suite on every push and pull request."},
+    {"id": "docker", "name": "Docker image", "about": "Build the image on pull requests; build and push it to GitHub Container Registry on the default branch and v* tags."},
+    {"id": "terraform", "name": "Terraform", "about": "fmt, validate and plan on pull requests; apply on the default branch after an approval in a protected environment."},
+]
+
+
+class Tpl(BaseModel):
+    path: str
+    id: str
+    options: dict = {}
+    write: bool = False
+    overwrite: bool = False
+
+
+@app.post("/api/ci/template")
+def ci_template(r: Tpl):
+    """Preview (write=False) or write a workflow template into .github/workflows."""
+    cwd = repo_dir(r.path)
+    name, text = template_files(cwd, r.id, r.options)
+    dest = Path(cwd) / ".github" / "workflows" / name
+    notes = []
+    if r.id == "docker" and not (Path(cwd) / (r.options.get("context") or ".") / "Dockerfile").exists():
+        notes.append("No Dockerfile found in that folder yet: add one before the workflow can build.")
+    if r.id == "terraform" and not tf_dirs(cwd):
+        notes.append("No .tf files found yet.")
+    if r.id == "tests" and (r.options.get("stack") or detect_stack(cwd)) == "generic":
+        notes.append("Couldn't tell the language: edit the 'Run tests' step.")
+    if r.write:
+        if dest.exists() and not r.overwrite:
+            raise HTTPException(400, f".github/workflows/{name} already exists")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(text)
+    return {"file": f".github/workflows/{name}", "text": text, "exists": dest.exists(), "notes": notes,
+            "stack": detect_stack(cwd), "tf_dirs": tf_dirs(cwd)}
+
+
+@app.get("/api/ci/templates")
+def ci_templates():
+    return TEMPLATES
+
+
+class PRChecks(BaseModel):
+    path: str
+    token: str = ""
+    number: int
+
+
+@app.post("/api/gh/pr_checks")
+def gh_pr_checks(r: PRChecks):
+    repo = origin_repo(repo_dir(r.path))
+    p = gh(f"/repos/{repo}/pulls/{r.number}", r.token)
+    return {"sha": p["head"]["sha"], **commit_checks(repo, p["head"]["sha"], r.token)}
+
+
+# ---- Secret scan: block keys and passwords before they're committed --------------
+SECRET_RULES = [
+    ("AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("AWS secret key", re.compile(r"(?i)aws.{0,20}secret.{0,20}[:=]\s*['\"]?([A-Za-z0-9/+=]{40})\b")),
+    ("GitHub token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{50,}\b")),
+    ("GitLab token", re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}\b")),
+    ("Slack token", re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}\b")),
+    ("Slack webhook", re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9/]{20,}")),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("Stripe live key", re.compile(r"\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\b")),
+    ("AI API key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}\b")),
+    ("npm token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
+    ("Private key", re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")),
+    ("JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
+    ("Password in a URL", re.compile(r"\b[a-z][a-z0-9+.-]{1,15}://[^\s:/@'\"]+:([^\s:/@'\"$]{4,})@[\w.-]+")),
+    ("Hard-coded password or secret", re.compile(
+        r"(?i)\b(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|"
+        r"private[_-]?key|db[_-]?pass(?:word)?)\b['\"]?\s*[:=]\s*['\"]([^'\"\s]{8,})['\"]")),
+]
+PLACEHOLDER = re.compile(r"(?i)^(?:x+|\*+|\.+|change[_-]?me|example[\w-]*|your[_-][\w-]*|dummy[\w-]*|placeholder[\w-]*|"
+                         r"test[\w-]*|sample[\w-]*|fake[\w-]*|redacted|none|null|password\d*|secret\d*|<.*>|\$\{.*\}|\{\{.*\}\})$")
+SECRET_FILES = re.compile(r"(?i)(?:^|/)(?:\.env(?:\.(?!example$|sample$|template$|dist$)[\w.-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)|"
+                          r"[\w.-]+\.(?:pem|key|p12|pfx|jks|keystore|tfstate|tfstate\.backup)|credentials\.json|"
+                          r"\.pgpass|\.netrc|\.git-credentials|service[_-]?account[\w.-]*\.json)$")
+ALLOW = re.compile(r"loom:allow-secret|gitleaks:allow|pragma: allowlist secret")
+
+
+def mask(s):
+    return s[:4] + "…" + "*" * 6 if len(s) > 8 else "****"
+
+
+def scan_text(added, fname=""):
+    """added: [(line_no, text)] -> findings."""
+    out = []
+    for n, t in added:
+        if ALLOW.search(t):
+            continue
+        for rule, rx in SECRET_RULES:
+            m = rx.search(t)
+            if not m:
+                continue
+            val = m.group(1) if m.groups() and m.group(1) else m.group(0)
+            if rule.startswith(("Hard-coded", "Password in")) and PLACEHOLDER.match(val.strip("'\"")):
+                continue
+            out.append({"file": fname, "line": n, "rule": rule, "preview": t.strip().replace(val, mask(val))[:160]})
+            break
+    return out
+
+
+def scan_staged(cwd):
+    findings = []
+    names = run_git(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"], cwd)["stdout"].split("\0")
+    for f in filter(None, names):
+        if SECRET_FILES.search(f):
+            findings.append({"file": f, "line": 0, "rule": "Secrets file", "preview": "This kind of file usually holds keys or passwords."})
+    d = run_git(["diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--diff-filter=ACMR"], cwd, timeout=120)["stdout"]
+    cur, added, n = "", [], 0
+    for ln in d.splitlines():
+        if ln.startswith("+++ "):
+            if added:
+                findings += scan_text(added, cur)
+            cur, added = (ln[6:] if ln.startswith("+++ b/") else ln[4:]), []
+        elif ln.startswith("@@"):
+            m = HUNK.match(ln)
+            n = int(m.group(3)) if m else 0
+        elif ln.startswith("+") and not ln.startswith("+++"):
+            added.append((n, ln[1:]))
+            n += 1
+    if added:
+        findings += scan_text(added, cur)
+    return findings
+
+
+def blocked(findings, command):
+    files = sorted({f["file"] for f in findings})
+    return {"command": command + "  (stopped by the secret scan)", "stdout": "", "exit_code": 1, "duration": 0,
+            "stderr": "Loom found %d possible secret%s in the staged changes (%s). Nothing was committed.\n\n%s" % (
+                len(findings), "" if len(findings) == 1 else "s", ", ".join(files),
+                "\n".join(f"  {f['file']}{':' + str(f['line']) if f['line'] else ''}  {f['rule']}: {f['preview']}" for f in findings)),
+            "secrets": findings,
+            "hint": {"title": "Possible secret in your commit",
+                     "text": "Keys and passwords pushed to GitHub are exposed even if you delete them later. Unstage the file, "
+                             "move the value to an environment variable or a secret store, or, if it's a false alarm, "
+                             "commit anyway. Add 'loom:allow-secret' in a comment on the line to skip it next time.",
+                     "fixes": ["review_secrets"]}}
+
+
+class ScanReq(BaseModel):
+    path: str
+
+
+@app.post("/api/secret_scan")
+def secret_scan(r: ScanReq):
+    return {"findings": scan_staged(repo_dir(r.path))}
+
+
+# ---- Pull request reviews ----------------------------------------------------------
+class Num(BaseModel):
+    path: str
+    token: str = ""
+    number: int
+
+
+def user(u):
+    return (u or {}).get("login", "")
+
+
+@app.post("/api/gh/pr_detail")
+def gh_pr_detail(r: Num):
+    repo = origin_repo(repo_dir(r.path))
+    p = gh(f"/repos/{repo}/pulls/{r.number}", r.token)
+    files = [{"file": f["filename"], "status": f["status"], "add": f.get("additions", 0), "del": f.get("deletions", 0),
+              "patch": (f.get("patch") or "")[:60000], "prev": f.get("previous_filename", "")}
+             for f in gh(f"/repos/{repo}/pulls/{r.number}/files?per_page=100", r.token)]
+    reviews = [{"user": user(v.get("user")), "state": v.get("state"), "body": v.get("body") or "",
+                "at": v.get("submitted_at") or ""} for v in gh(f"/repos/{repo}/pulls/{r.number}/reviews?per_page=100", r.token)]
+    talk = [{"user": user(c.get("user")), "body": c.get("body") or "", "at": c.get("created_at", ""), "file": "", "line": None}
+            for c in gh(f"/repos/{repo}/issues/{r.number}/comments?per_page=100", r.token)]
+    talk += [{"user": user(c.get("user")), "body": c.get("body") or "", "at": c.get("created_at", ""),
+              "file": c.get("path", ""), "line": c.get("line") or c.get("original_line")}
+             for c in gh(f"/repos/{repo}/pulls/{r.number}/comments?per_page=100", r.token)]
+    talk.sort(key=lambda c: c["at"])
+    latest = {}
+    for v in reviews:
+        if v["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+            latest[v["user"]] = v["state"]
+    return {**pr_json(p), "body": p.get("body") or "", "sha": p["head"]["sha"], "state": p.get("state"),
+            "merged": p.get("merged", False), "mergeable": p.get("mergeable"), "mergeable_state": p.get("mergeable_state"),
+            "files": files, "reviews": reviews, "verdicts": latest, "comments": talk,
+            "checks": commit_checks(repo, p["head"]["sha"], r.token)}
+
+
+class ReviewReq(Num):
+    event: str              # APPROVE | REQUEST_CHANGES | COMMENT
+    body: str = ""
+    comments: list[dict] = []
+
+
+@app.post("/api/gh/pr_review")
+def gh_pr_review(r: ReviewReq):
+    repo = origin_repo(repo_dir(r.path))
+    if r.event not in ("APPROVE", "REQUEST_CHANGES", "COMMENT"):
+        raise HTTPException(400, "event must be APPROVE, REQUEST_CHANGES or COMMENT")
+    if not r.token:
+        raise HTTPException(400, "reviewing needs a token (Pull requests: Read and write)")
+    if r.event == "REQUEST_CHANGES" and not r.body.strip():
+        raise HTTPException(400, "say what needs to change")
+    if r.event == "COMMENT" and not r.body.strip() and not r.comments:
+        raise HTTPException(400, "write a comment first")
+    cs = []
+    for c in r.comments[:100]:
+        if not str(c.get("body", "")).strip() or not c.get("path") or not int(c.get("line") or 0):
+            continue
+        cs.append({"path": str(c["path"]), "line": int(c["line"]), "side": "LEFT" if c.get("side") == "LEFT" else "RIGHT",
+                   "body": str(c["body"])})
+    sha = gh(f"/repos/{repo}/pulls/{r.number}", r.token)["head"]["sha"]
+    body = {"event": r.event, "commit_id": sha, "comments": cs}
+    if r.body.strip():
+        body["body"] = r.body
+    v = gh(f"/repos/{repo}/pulls/{r.number}/reviews", r.token, "POST", body)
+    return {"state": v.get("state"), "url": v.get("html_url", ""), "comments": len(cs)}
+
+
+class Comment(Num):
+    body: str
+
+
+@app.post("/api/gh/comment")
+def gh_comment(r: Comment):
+    repo = origin_repo(repo_dir(r.path))
+    if not r.token:
+        raise HTTPException(400, "commenting needs a token")
+    c = gh(f"/repos/{repo}/issues/{r.number}/comments", r.token, "POST", {"body": need(r.body, "comment")})
+    return {"url": c.get("html_url", "")}
+
+
+# ---- Issues ------------------------------------------------------------------------
+def issue_json(i):
+    return {"number": i["number"], "title": i["title"], "state": i["state"], "user": user(i.get("user")),
+            "labels": [{"name": l["name"], "color": l.get("color", "888888")} for l in i.get("labels", [])
+                       if isinstance(l, dict)],
+            "assignees": [user(a) for a in i.get("assignees") or []], "comments": i.get("comments", 0),
+            "url": i["html_url"], "updated": i.get("updated_at", ""), "created": i.get("created_at", "")}
+
+
+class Issues(BaseModel):
+    path: str
+    token: str = ""
+    state: str = "open"
+    label: str = ""
+
+
+@app.post("/api/gh/issues")
+def gh_issues(r: Issues):
+    repo = origin_repo(repo_dir(r.path))
+    st = r.state if r.state in ("open", "closed", "all") else "open"
+    q = f"?state={st}&per_page=60&sort=updated" + ("&labels=" + quote(r.label, safe="") if r.label else "")
+    items = [issue_json(i) for i in gh(f"/repos/{repo}/issues{q}", r.token) if "pull_request" not in i]
+    labels = [l["name"] for l in gh(f"/repos/{repo}/labels?per_page=100", r.token)]
+    return {"repo": repo, "issues": items, "labels": labels}
+
+
+@app.post("/api/gh/issue")
+def gh_issue(r: Num):
+    repo = origin_repo(repo_dir(r.path))
+    i = gh(f"/repos/{repo}/issues/{r.number}", r.token)
+    cs = [{"user": user(c.get("user")), "body": c.get("body") or "", "at": c.get("created_at", "")}
+          for c in gh(f"/repos/{repo}/issues/{r.number}/comments?per_page=100", r.token)] if i.get("comments") else []
+    return {**issue_json(i), "body": i.get("body") or "", "is_pr": "pull_request" in i, "talk": cs}
+
+
+class NewIssue(BaseModel):
+    path: str
+    token: str = ""
+    title: str
+    body: str = ""
+    labels: list[str] = []
+
+
+@app.post("/api/gh/issue_create")
+def gh_issue_create(r: NewIssue):
+    repo = origin_repo(repo_dir(r.path))
+    if not r.token:
+        raise HTTPException(400, "creating an issue needs a token (Issues: Read and write)")
+    body = {"title": need(r.title, "title"), "body": r.body}
+    if r.labels:
+        body["labels"] = r.labels
+    return issue_json(gh(f"/repos/{repo}/issues", r.token, "POST", body))
+
+
+class IssueState(Num):
+    state: str
+    reason: str = ""
+
+
+@app.post("/api/gh/issue_state")
+def gh_issue_state(r: IssueState):
+    repo = origin_repo(repo_dir(r.path))
+    if r.state not in ("open", "closed"):
+        raise HTTPException(400, "state must be open or closed")
+    body = {"state": r.state}
+    if r.state == "closed" and r.reason in ("completed", "not_planned"):
+        body["state_reason"] = r.reason
+    return issue_json(gh(f"/repos/{repo}/issues/{r.number}", r.token, "PATCH", body))
+
+
+def slug(s, n=40):
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", s.lower())).strip("-")[:n].strip("-") or "work"
+
+
+class IssueBranch(BaseModel):
+    path: str
+    number: int
+    title: str
+    base: str = ""
+
+
+@app.post("/api/issue_branch")
+def issue_branch(r: IssueBranch):
+    """A new local branch for an issue, started from the up-to-date default branch."""
+    cwd = repo_dir(r.path)
+    name = f"issue-{r.number}-{slug(r.title)}"
+    base = (r.base or default_branch(cwd) or "").strip()
+    if base.startswith("-"):
+        raise HTTPException(400, "invalid base")
+    start = f"origin/{base}" if base and has_ref(cwd, f"refs/remotes/origin/{base}") else (base or "HEAD")
+    if has_ref(cwd, "refs/heads/" + name):
+        return {**run_git(["switch", name], cwd), "branch": name, "existed": True}
+    return {**run_git(["switch", "--no-track", "-c", name, start], cwd), "branch": name, "start": start}
+
+
+# ---- Tags and releases -------------------------------------------------------------
+class TagsReq(BaseModel):
+    path: str
+    token: str = ""
+    remote: bool = False
+
+
+@app.post("/api/tags")
+def tags(r: TagsReq):
+    cwd = repo_dir(r.path)
+    fmt = "%(refname:short)%1f%(objecttype)%1f%(*objectname)%1f%(objectname)%1f%(creatordate:iso-strict)%1f%(creatordate:relative)%1f%(contents:subject)"
+    out = []
+    for ln in run_git(["for-each-ref", "refs/tags", "--sort=-creatordate", "--format=" + fmt.replace("%1f", "%1f")], cwd)["stdout"].splitlines():
+        p = ln.split("\x1f")
+        if len(p) < 7:
+            continue
+        out.append({"name": p[0], "annotated": p[1] == "tag", "commit": p[2] or p[3], "date": p[4], "ago": p[5],
+                    "message": p[6] if p[1] == "tag" else ""})
+    remote = None
+    if r.remote:
+        res = git_net(["ls-remote", "--tags", "origin"], cwd, r.token, timeout=60)
+        if okr(res):
+            remote = sorted({l.split("refs/tags/", 1)[1].removesuffix("^{}") for l in res["stdout"].splitlines() if "refs/tags/" in l})
+    head = run_git(["describe", "--tags", "--abbrev=0"], cwd)
+    return {"tags": out, "remote": remote, "latest": head["stdout"].strip() if okr(head) else "",
+            "since": count(cwd, head["stdout"].strip() + "..HEAD") if okr(head) else None}
+
+
+def tag_name(v):
+    v = need(v, "tag name")
+    if subprocess.run(["git", "check-ref-format", "refs/tags/" + v], capture_output=True).returncode:
+        raise HTTPException(400, f"'{v}' isn't a valid tag name")
+    return v
+
+
+class Releases(BaseModel):
+    path: str
+    token: str = ""
+
+
+@app.post("/api/gh/releases")
+def gh_releases(r: Releases):
+    repo = origin_repo(repo_dir(r.path))
+    return {"repo": repo, "releases": [{"id": x["id"], "tag": x["tag_name"], "name": x.get("name") or x["tag_name"],
+                                        "draft": x.get("draft"), "prerelease": x.get("prerelease"), "url": x["html_url"],
+                                        "at": x.get("published_at") or x.get("created_at") or "",
+                                        "author": user(x.get("author")), "body": (x.get("body") or "")[:4000],
+                                        "assets": [{"name": a["name"], "url": a["browser_download_url"],
+                                                    "size": a.get("size", 0), "downloads": a.get("download_count", 0)}
+                                                   for a in x.get("assets") or []]}
+                                       for x in gh(f"/repos/{repo}/releases?per_page=30", r.token)]}
+
+
+class NewRelease(BaseModel):
+    path: str
+    token: str = ""
+    tag: str
+    target: str = ""
+    name: str = ""
+    body: str = ""
+    draft: bool = False
+    prerelease: bool = False
+    generate_notes: bool = False
+
+
+@app.post("/api/gh/release_create")
+def gh_release_create(r: NewRelease):
+    repo = origin_repo(repo_dir(r.path))
+    if not r.token:
+        raise HTTPException(400, "creating a release needs a token (Contents: Read and write)")
+    body = {"tag_name": tag_name(r.tag), "name": r.name or r.tag, "body": r.body, "draft": r.draft,
+            "prerelease": r.prerelease, "generate_release_notes": r.generate_notes and not r.body.strip()}
+    if r.target:
+        body["target_commitish"] = need(r.target, "target")
+    x = gh(f"/repos/{repo}/releases", r.token, "POST", body)
+    return {"id": x["id"], "url": x["html_url"], "tag": x["tag_name"]}
+
+
+class Notes(BaseModel):
+    path: str
+    token: str = ""
+    tag: str
+    target: str = ""
+    previous: str = ""
+
+
+@app.post("/api/gh/release_notes")
+def gh_release_notes(r: Notes):
+    repo = origin_repo(repo_dir(r.path))
+    body = {"tag_name": tag_name(r.tag)}
+    if r.target:
+        body["target_commitish"] = r.target
+    if r.previous:
+        body["previous_tag_name"] = r.previous
+    return gh(f"/repos/{repo}/releases/generate-notes", r.token, "POST", body)
+
+
+class RelId(BaseModel):
+    path: str
+    token: str = ""
+    id: int
+
+
+@app.post("/api/gh/release_delete")
+def gh_release_delete(r: RelId):
+    repo = origin_repo(repo_dir(r.path))
+    gh(f"/repos/{repo}/releases/{r.id}", r.token, "DELETE")
+    return {"ok": True}
+
+
+# ---- Blame and file history --------------------------------------------------------
+class BlameReq(BaseModel):
+    path: str
+    file: str
+    rev: str = ""
+
+
+@app.post("/api/blame")
+def blame(r: BlameReq):
+    cwd = repo_dir(r.path)
+    if r.rev and not re.fullmatch(r"[0-9a-f]{7,40}", r.rev):
+        raise HTTPException(400, "invalid revision")
+    if not r.rev:
+        inside(cwd, r.file)
+    res = run_git(["blame", "--porcelain", *([r.rev] if r.rev else []), "--", r.file], cwd, timeout=120)
+    if res["exit_code"]:
+        raise HTTPException(400, (res["stderr"].strip() or "git blame failed").splitlines()[0])
+    commits, lines, cur = {}, [], None
+    it = iter(res["stdout"].split("\n"))
+    for ln in it:
+        m = re.match(r"^([0-9a-f]{40}) \d+ (\d+)", ln)
+        if m:
+            cur = m.group(1)
+            commits.setdefault(cur, {})
+            continue
+        if ln.startswith("\t") and cur:
+            lines.append({"n": len(lines) + 1, "h": cur, "t": ln[1:]})
+        elif cur and " " in ln:
+            k, v = ln.split(" ", 1)
+            if k in ("author", "author-time", "summary", "author-mail"):
+                commits[cur][k] = v
+    if len(lines) > 20000:
+        lines = lines[:20000]
+    out = {h: {"author": c.get("author", ""), "time": int(c.get("author-time", 0) or 0), "summary": c.get("summary", ""),
+               "uncommitted": h == "0" * 40} for h, c in commits.items()}
+    return {"file": r.file, "lines": lines, "commits": out}
+
+
+class HistReq(BaseModel):
+    path: str
+    file: str
+    n: int = 100
+
+
+@app.post("/api/file_history")
+def file_history(r: HistReq):
+    cwd = repo_dir(r.path)
+    if not r.file or r.file.startswith("-") or ".." in Path(r.file).parts:
+        raise HTTPException(400, "invalid file")
+    res = run_git(["log", "--follow", "-n", str(max(1, min(r.n, 500))), "--no-color",
+                   "--format=%x1e%H%x1f%h%x1f%an%x1f%ar%x1f%s", "--name-status", "--", r.file], cwd, timeout=120)
+    out = []
+    for block in res["stdout"].split("\x1e")[1:]:
+        head, _, rest = block.partition("\n")
+        h, short, a, ago, s = (head.split("\x1f") + [""] * 5)[:5]
+        fp, change = r.file, ""
+        for ln in rest.splitlines():
+            parts = ln.split("\t")
+            if len(parts) >= 2:
+                change = parts[0][:1]
+                fp = parts[-1]
+        out.append({"h": h, "short": short, "author": a, "ago": ago, "subject": s, "file": fp, "change": change})
+    return {"file": r.file, "commits": out}
+
+
+class ShowFile(BaseModel):
+    path: str
+    hash: str
+    file: str
+
+
+@app.post("/api/show_file")
+def show_file(r: ShowFile):
+    cwd = repo_dir(r.path)
+    if not re.fullmatch(r"[0-9a-f]{7,40}", r.hash) or not r.file or r.file.startswith("-"):
+        raise HTTPException(400, "invalid commit or file")
+    return run_git(["show", "--no-color", "--format=%H%n%an <%ae>, %ad%n%n%B", r.hash, "--", r.file], cwd)
+
+
+# ---- Clone -------------------------------------------------------------------------
+class CloneReq(BaseModel):
+    url: str
+    dest: str
+    name: str = ""
+    token: str = ""
+
+
+def clone_url(u):
+    u = (u or "").strip()
+    if re.fullmatch(r"[\w.-]+/[\w.-]+", u):
+        u = f"https://github.com/{u}.git"
+    m = GH.match(u)
+    if m and "github.com" in u and u.startswith(("http", "github.com", "www.")):
+        u = f"https://github.com/{m.group(1)}/{m.group(2)}.git"
+    if not u.startswith(("https://", "git@", "ssh://")):
+        raise HTTPException(400, "use an https:// or git@ URL, or owner/repo")
+    return u
+
+
+@app.post("/api/clone")
+def clone(r: CloneReq):
+    url = clone_url(r.url)
+    dest = Path(r.dest).expanduser()
+    if not dest.is_dir():
+        raise HTTPException(400, "pick an existing folder to clone into")
+    name = (r.name or re.sub(r"\.git$", "", url.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1])).strip()
+    if not re.fullmatch(r"[\w.-]+", name) or name in (".", ".."):
+        raise HTTPException(400, "invalid folder name")
+    target = dest / name
+    if target.exists():
+        raise HTTPException(400, f"{target} already exists")
+    res = git_net(["clone", "--progress", url, name], str(dest.resolve()), r.token, timeout=900)
+    return {**res, "path": str(target.resolve()) if target.exists() else ""}
 
 
 # ---- Compare: this repo vs another folder / file ---------------------------
@@ -1449,7 +2660,21 @@ IN THE PAGE
                 open a resolver with Continue / Skip / Abort.
   Partial stage click a file, then Stage hunk, or click lines to stage them.
   Pull requests push a branch, then the Pull requests tab: preview, create,
-                merge (merge / squash / rebase) and close PRs.
+                merge (merge / squash / rebase) and close PRs. Review opens a PR's
+                checks, files and comments: comment on lines, Approve or Request
+                changes. Merging with failed checks asks first.
+  Actions tab   workflow runs with pass / fail / running; Show error jumps to the
+                failing line of the log. Re-run, cancel, Run workflow (with its
+                inputs), approve deployments, and add a tests / Docker /
+                Terraform workflow from a template.
+  Secret scan   every commit is checked for keys and passwords first. Mark a
+                false alarm with a 'loom:allow-secret' comment on the line.
+  Issues        list, read, create and close issues; Start branch makes
+                issue-<n>-<title> and its PR says "Closes #n".
+  Releases      tags (create, push, delete) and GitHub releases with notes.
+  History tab   blame and file history. Click a commit in the Graph for Revert,
+                Cherry-pick, Branch here or Tag here.
+  Stashes tab   every stash: preview, apply, pop, drop or make it a branch.
   Rebase tab    reorder, reword, squash, fixup or drop recent commits.
   Workspace     every repo you open joins the left rail; the Workspace tab
                 shows them all with Fetch all / Pull all clean.
