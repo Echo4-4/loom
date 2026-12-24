@@ -4,7 +4,7 @@ import argparse, base64, difflib, filecmp, hashlib, json, shutil, sys, os, re, s
 import urllib.error, urllib.request
 from pathlib import Path
 from typing import Optional
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
@@ -13,6 +13,11 @@ from pydantic import BaseModel
 
 HERE = Path(__file__).resolve().parent
 TOKEN = secrets.token_urlsafe(24)
+
+# Login with GitHub uses this GitHub App (device flow: no client secret, no private key).
+# Point Loom at your own app with LOOM_GITHUB_CLIENT_ID and LOOM_GITHUB_APP_SLUG.
+GITHUB_CLIENT_ID = os.environ.get("LOOM_GITHUB_CLIENT_ID") or "Iv23liKZ8eyQVXIi3l0g"
+GITHUB_APP_SLUG = os.environ.get("LOOM_GITHUB_APP_SLUG") or "loom-by-echo404"
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -66,7 +71,10 @@ def auth_env(token):
 
 
 def git_net(args, cwd, token="", timeout=180):
+    """A pasted token wins; otherwise the saved GitHub login (sent to github.com only)."""
     env, red = auth_env(token)
+    if not env:
+        env, red = login_git_env()
     return run_git(args, cwd, timeout, env, red)
 
 
@@ -112,9 +120,15 @@ DOCTOR = [
      "Every commit records an author. Set your name and email once for this repo.",
      ["set_identity"]),
     (r"Authentication failed|could not read Username|terminal prompts disabled|Invalid username or password|HTTP Basic: Access denied",
-     "GitHub needs a token",
-     "Paste a personal access token in the token box (Help, then Push over HTTPS) and try again. "
-     "The token is only used for that command and is never saved.",
+     "GitHub needs you to sign in",
+     "Log in with GitHub (top bar), or paste a personal access token in the token box (Help, then Push over HTTPS), "
+     "and try again. A pasted token is only used for that command and is never saved.",
+     ["login", "focus_token"]),
+    (r"without .?workflows?.? (scope|permission)",
+     "This push changes a GitHub Actions workflow",
+     "GitHub needs extra permission to change files in .github/workflows. A classic token needs the 'workflow' "
+     "scope; a fine-grained token needs 'Workflows: Read and write'; Login with GitHub needs the app to have "
+     "'Workflows: Read and write'. Update it on GitHub and push again: your commit is safe.",
      ["focus_token"]),
     (r"Permission to .* denied|The requested URL returned error: 403|write access to repository not granted",
      "The token can't write to this repo",
@@ -567,7 +581,10 @@ class Remote(BaseModel):
     token: str = ""
 
 
-def gh(path, token, method="GET", body=None):
+def gh(path, token, method="GET", body=None, _retry=True):
+    """GitHub REST call. A pasted token wins; otherwise the saved login is used."""
+    pasted = (token or "").strip()
+    token = pasted or GH_LOGIN.access_token()
     h = {"User-Agent": "loom", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     if token:
         h["Authorization"] = "Bearer " + token
@@ -580,12 +597,14 @@ def gh(path, token, method="GET", body=None):
             raw = f.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        raise gh_error(e)
+        if e.code == 401 and token and not pasted and _retry and GH_LOGIN.refresh(force=True):
+            return gh(path, "", method, body, _retry=False)
+        raise gh_error(e, from_login=bool(token and not pasted))
     except Exception as e:
         raise HTTPException(400, f"cannot reach GitHub: {e}")
 
 
-def gh_error(e):
+def gh_error(e, from_login=False):
     """Turn GitHub's HTTP error into a short, plain message."""
     msg = ""
     try:
@@ -596,13 +615,438 @@ def gh_error(e):
             msg += ": " + "; ".join(e2 for e2 in errs if e2)
     except Exception:
         pass
-    base = {404: "not found (private repo? add a token with access to it)",
+    base = {404: ("not found: Loom's GitHub App may not have access to this repo (Choose repositories to add it)"
+                  if from_login else "not found (private repo? log in with GitHub or add a token with access to it)"),
             403: "GitHub refused (rate limit, or the token lacks permission)",
             401: "GitHub rejected the token",
             405: "GitHub can't do that right now",
             409: "conflict on GitHub",
             422: "GitHub couldn't process it"}.get(e.code, f"GitHub error {e.code}")
     return HTTPException(400, base + (" - " + msg if msg else ""))
+
+
+# ---- Login with GitHub: GitHub App device flow --------------------------------------
+# Plain functions and a class with no FastAPI in them, so other tools (Orcastrator)
+# can import loom and reuse `GitHubLogin`. The routes further down are a thin layer.
+#
+# Tokens live in the system keychain (the `keyring` package), or in memory when there
+# is no keychain. They are never written to settings.json, .git/config or a log, and
+# never sent to the page. No client secret or private key is needed or used.
+LOGIN_DEVICE_URL = "https://github.com/login/device/code"
+LOGIN_TOKEN_URL = "https://github.com/login/oauth/access_token"
+DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+TOKEN_HOSTS = {"github.com", "api.github.com"}      # the only hosts a login token is sent to
+
+
+class LoginError(Exception):
+    """code: offline | not_logged_in | unauthorized | not_found | forbidden | github | <GitHub's error code>."""
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code, self.message = code, message
+
+
+OFFLINE = "Can't reach GitHub. Check your internet connection and try again."
+
+
+def login_post(url, fields, timeout=20):
+    """POST a form to GitHub's login endpoints and return the JSON answer."""
+    if urlsplit(url).hostname != "github.com":
+        raise LoginError("github", "refusing to send login data outside github.com")
+    req = urllib.request.Request(url, data=urlencode(fields).encode(), method="POST",
+                                 headers={"Accept": "application/json", "User-Agent": "loom",
+                                          "Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as f:
+            return json.loads(f.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.load(e)          # GitHub answers errors as JSON too
+        except Exception:
+            raise LoginError("github", f"GitHub answered {e.code}") from None
+    except (urllib.error.URLError, OSError, ValueError):
+        raise LoginError("offline", OFFLINE) from None
+
+
+def login_api_get(path, token, timeout=20):
+    """GET api.github.com with a login token. Errors become LoginError, never the token."""
+    req = urllib.request.Request("https://api.github.com" + path, headers={
+        "User-Agent": "loom", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+        "Authorization": "Bearer " + token})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as f:
+            return json.loads(f.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            msg = json.load(e).get("message", "")
+        except Exception:
+            msg = ""
+        code = {401: "unauthorized", 403: "forbidden", 404: "not_found"}.get(e.code, "github")
+        raise LoginError(code, msg or f"GitHub answered {e.code}") from None
+    except (urllib.error.URLError, OSError, ValueError):
+        raise LoginError("offline", OFFLINE) from None
+
+
+class MemoryStore:
+    kind = "memory"
+
+    def __init__(self, note=""):
+        self.note, self._v = note, None
+
+    def get(self):
+        return self._v
+
+    def set(self, value):
+        self._v = value
+
+    def delete(self):
+        self._v = None
+
+
+NO_KEYCHAIN = ("No system keychain was found, so your GitHub login is kept in memory only. "
+               "You'll need to log in again the next time Loom starts.")
+
+
+class KeyringStore:
+    """One JSON entry in the system keychain (macOS Keychain, Windows Credential Manager,
+    Secret Service / KWallet on Linux)."""
+    kind = "keychain"
+    SERVICE, USER = "loom", "github-login"
+
+    def __init__(self, kr):
+        self.kr, self.note = kr, ""
+
+    def get(self):
+        return self.kr.get_password(self.SERVICE, self.USER)
+
+    def set(self, value):
+        self.kr.set_password(self.SERVICE, self.USER, value)
+
+    def delete(self):
+        try:
+            self.kr.delete_password(self.SERVICE, self.USER)
+        except Exception:
+            pass                                     # nothing saved: fine
+
+
+def make_store():
+    """The keychain if there is a real one, else memory (with a note to show the user)."""
+    try:
+        import keyring
+    except Exception:
+        return MemoryStore("The keyring package isn't installed (pip install keyring), so your GitHub login "
+                           "is kept in memory only. You'll need to log in again the next time Loom starts.")
+    try:
+        kr = keyring.get_keyring()
+        backs = getattr(kr, "backends", None) or [kr]
+        real = [b for b in backs if (getattr(b, "priority", 0) or 0) >= 1
+                and not re.search(r"fail|null|plaintext|uncrypted", type(b).__module__ + type(b).__name__, re.I)]
+    except Exception:
+        real = []
+    return KeyringStore(keyring) if real else MemoryStore(NO_KEYCHAIN)
+
+
+class GitHubLogin:
+    """GitHub App device flow: start() -> show user_code -> poll() until done.
+    access_token() hands out a fresh token, refreshing it shortly before it expires."""
+    REFRESH_EARLY = 300              # refresh this many seconds before expiry
+
+    def __init__(self, client_id, app_slug="", store=None, post=login_post, api=login_api_get, clock=time.time):
+        self.client_id, self.app_slug = client_id, app_slug
+        self.store = store if store is not None else make_store()
+        self.post, self.api, self.clock = post, api, clock
+        self._lock = threading.RLock()            # guards _data / _flow
+        self._refresh_lock = threading.Lock()     # one refresh at a time
+        self._data, self._loaded, self._flow = None, False, None
+        self.problem = ""                         # e.g. "your login expired, log in again"
+
+    # -- storage ------------------------------------------------------------------
+    def _load(self):
+        if self._loaded:
+            return
+        self._loaded = True
+        try:
+            raw = self.store.get()
+            d = json.loads(raw) if raw else None
+        except Exception:
+            d = None
+        if isinstance(d, dict) and d.get("access_token") and d.get("client_id") == self.client_id:
+            self._data = d
+
+    def _save(self, d):
+        self._data = d
+        try:
+            self.store.set(json.dumps(d))
+        except Exception:                          # keychain locked, missing or refused
+            self.store = MemoryStore(NO_KEYCHAIN)
+            self.store.set(json.dumps(d))
+
+    def _drop(self, problem=""):
+        self._data, self.problem = None, problem
+        try:
+            self.store.delete()
+        except Exception:
+            pass
+
+    @property
+    def install_url(self):
+        return f"https://github.com/apps/{self.app_slug}/installations/new" if self.app_slug else ""
+
+    # -- status (safe to show: no tokens) -------------------------------------------
+    def status(self):
+        with self._lock:
+            self._load()
+            d = self._data or {}
+            return {"connected": bool(d), "login": d.get("login", ""), "name": d.get("name", ""),
+                    "avatar_url": d.get("avatar_url", ""), "storage": self.store.kind,
+                    "storage_note": getattr(self.store, "note", ""), "problem": self.problem,
+                    "pending": self._flow is not None, "app_slug": self.app_slug,
+                    "install_url": self.install_url, "configured": bool(self.client_id)}
+
+    # -- device flow ------------------------------------------------------------------
+    def start(self):
+        """Ask GitHub for a code. Returns only what the page needs; device_code stays here."""
+        if not self.client_id:
+            raise LoginError("not_configured", "Login with GitHub isn't set up: no GitHub App client ID.")
+        r = self.post(LOGIN_DEVICE_URL, {"client_id": self.client_id})
+        if r.get("error") or not r.get("device_code"):
+            raise LoginError(r.get("error") or "github", self._explain(r.get("error"), r.get("error_description")))
+        now, interval = self.clock(), max(int(r.get("interval") or 5), 1)
+        with self._lock:
+            self._flow = {"device_code": r["device_code"], "expires_at": now + int(r.get("expires_in") or 900),
+                          "interval": interval, "next_poll": now + interval}
+        return {"user_code": r["user_code"], "verification_uri": r.get("verification_uri") or "https://github.com/login/device",
+                "expires_in": int(r.get("expires_in") or 900), "interval": interval}
+
+    def poll(self):
+        """One step of the flow. status: idle | pending | ok | expired | denied | disabled | offline | error."""
+        with self._lock:
+            f, now = self._flow, self.clock()
+            if not f:
+                return {"status": "idle"}
+            if now >= f["expires_at"]:
+                self._flow = None
+                return {"status": "expired", "message": self._explain("expired_token")}
+            if now < f["next_poll"]:                    # respect GitHub's interval
+                return {"status": "pending", "retry_in": round(f["next_poll"] - now, 1)}
+            try:
+                r = self.post(LOGIN_TOKEN_URL, {"client_id": self.client_id, "device_code": f["device_code"],
+                                                "grant_type": DEVICE_GRANT})
+            except LoginError as e:                     # keep the flow: the page retries
+                f["next_poll"] = self.clock() + f["interval"]
+                return {"status": "offline" if e.code == "offline" else "pending", "message": e.message,
+                        "retry_in": f["interval"]}
+            f["next_poll"] = self.clock() + f["interval"]
+            if r.get("access_token"):
+                self._flow = None
+                self._finish(r)
+                return {"status": "ok", **self._public_user()}
+            err = r.get("error", "")
+            if err == "authorization_pending":
+                return {"status": "pending", "retry_in": f["interval"]}
+            if err == "slow_down":
+                f["interval"] = max(f["interval"] + 5, int(r.get("interval") or 0))
+                f["next_poll"] = self.clock() + f["interval"]
+                return {"status": "pending", "retry_in": f["interval"], "slowed": True}
+            self._flow = None
+            status = {"expired_token": "expired", "access_denied": "denied", "device_flow_disabled": "disabled"}.get(err, "error")
+            return {"status": status, "message": self._explain(err, r.get("error_description"))}
+
+    def cancel(self):
+        with self._lock:
+            had, self._flow = self._flow is not None, None
+        return had
+
+    def _finish(self, r):
+        now, d = self.clock(), {"client_id": self.client_id}
+        self._fill_tokens(d, r, now)
+        try:
+            u = self.api("/user", d["access_token"])
+            d.update(login=u.get("login", ""), name=u.get("name") or "", avatar_url=u.get("avatar_url", ""), id=u.get("id"))
+        except LoginError:
+            pass                                       # logged in; the name shows up later
+        self.problem = ""
+        self._save(d)
+
+    @staticmethod
+    def _fill_tokens(d, r, now):
+        d["access_token"] = r["access_token"]
+        d["refresh_token"] = r.get("refresh_token") or ""
+        d["expires_at"] = now + int(r["expires_in"]) if r.get("expires_in") else 0
+        d["refresh_expires_at"] = now + int(r["refresh_token_expires_in"]) if r.get("refresh_token_expires_in") else 0
+
+    def _public_user(self):
+        d = self._data or {}
+        return {"login": d.get("login", ""), "name": d.get("name", ""), "avatar_url": d.get("avatar_url", ""),
+                "storage": self.store.kind, "storage_note": getattr(self.store, "note", "")}
+
+    @staticmethod
+    def _explain(err, desc=None):
+        return {"expired_token": "The code expired before it was entered. Get a new code and try again.",
+                "access_denied": "The login was cancelled on GitHub.",
+                "device_flow_disabled": "Device login is turned off for this GitHub App. Its owner must tick "
+                                        "'Enable Device Flow' in the app's settings on GitHub.",
+                "incorrect_client_credentials": "GitHub doesn't know this app's client ID. Check LOOM_GITHUB_CLIENT_ID.",
+                "unauthorized_client": "GitHub doesn't know this app's client ID. Check LOOM_GITHUB_CLIENT_ID.",
+                }.get(err) or desc or f"GitHub refused the login ({err or 'unknown error'})."
+
+    # -- tokens -----------------------------------------------------------------------
+    def logout(self):
+        with self._lock:
+            self._flow = None
+            self._load()
+            self._drop()
+
+    def access_token(self):
+        """A usable token, or "" when not logged in. Never raises."""
+        try:
+            with self._lock:
+                self._load()
+                d = self._data
+            if not d:
+                return ""
+            now = self.clock()
+            if d.get("expires_at") and now >= d["expires_at"] - self.REFRESH_EARLY:
+                if not self.refresh():
+                    d = self._data
+                    return d["access_token"] if d and now < d["expires_at"] else ""
+                d = self._data
+            return d["access_token"] if d else ""
+        except Exception:
+            return ""
+
+    def refresh(self, force=False):
+        """Swap the refresh token for new tokens. True if a usable token is saved."""
+        with self._refresh_lock:
+            with self._lock:
+                self._load()
+                d = self._data
+            if not d:
+                return False
+            now = self.clock()
+            if not force and (not d.get("expires_at") or now < d["expires_at"] - self.REFRESH_EARLY):
+                return True                            # another request refreshed it already
+            if not d.get("refresh_token") or (d.get("refresh_expires_at") and now >= d["refresh_expires_at"]):
+                if force or (d.get("expires_at") and now >= d["expires_at"]):
+                    with self._lock:
+                        self._drop("Your GitHub login has expired. Log in again.")
+                return False
+            try:
+                r = self.post(LOGIN_TOKEN_URL, {"client_id": self.client_id, "grant_type": "refresh_token",
+                                                "refresh_token": d["refresh_token"]})
+            except LoginError:
+                return False                           # offline: keep the tokens and try later
+            with self._lock:
+                if r.get("access_token"):
+                    nd = dict(d)
+                    self._fill_tokens(nd, r, self.clock())
+                    self._save(nd)                     # the new refresh token replaces the old one
+                    self.problem = ""
+                    return True
+                self._drop("Your GitHub login has expired or was revoked. Log in again.")
+                return False
+
+    def call(self, path):
+        """GET the API as the logged-in user, refreshing once on 401."""
+        t = self.access_token()
+        if not t:
+            raise LoginError("not_logged_in", "Log in with GitHub first.")
+        try:
+            return self.api(path, t)
+        except LoginError as e:
+            if e.code == "unauthorized" and self.refresh(force=True):
+                return self.api(path, self.access_token())
+            if e.code == "unauthorized":
+                with self._lock:
+                    self._drop("GitHub no longer accepts your login. Log in again.")
+            raise
+
+    def repos(self, max_pages=20):
+        """Every repo the user gave the app access to, across all installations."""
+        insts, page = [], 1
+        while page <= max_pages:
+            j = self.call(f"/user/installations?per_page=100&page={page}")
+            got = j.get("installations") or []
+            insts += got
+            if len(got) < 100:
+                break
+            page += 1
+        repos, seen = [], set()
+        for i in insts:
+            page = 1
+            while page <= max_pages:
+                j = self.call(f"/user/installations/{int(i['id'])}/repositories?per_page=100&page={page}")
+                got = j.get("repositories") or []
+                for r in got:
+                    if r.get("full_name") and r["full_name"] not in seen:
+                        seen.add(r["full_name"])
+                        repos.append({"full_name": r["full_name"], "private": bool(r.get("private")),
+                                      "description": r.get("description") or "", "default_branch": r.get("default_branch", ""),
+                                      "url": r.get("html_url", ""), "clone_url": r.get("clone_url", ""),
+                                      "updated": r.get("pushed_at") or r.get("updated_at") or "",
+                                      "owner": (r.get("owner") or {}).get("login", "")})
+                if len(got) < 100:
+                    break
+                page += 1
+        repos.sort(key=lambda r: r["updated"], reverse=True)
+        return {"installations": [{"id": i["id"], "account": (i.get("account") or {}).get("login", ""),
+                                   "selection": i.get("repository_selection", "")} for i in insts],
+                "repos": repos, "install_url": self.install_url}
+
+
+GH_LOGIN = GitHubLogin(GITHUB_CLIENT_ID, GITHUB_APP_SLUG)
+
+
+def login_git_env():
+    """Auth for git from the saved login, scoped to https://github.com/ so git never
+    sends it to another host (git matches the remote URL against the config key)."""
+    t = GH_LOGIN.access_token()
+    if not t:
+        return {}, ()
+    auth = base64.b64encode(f"x-access-token:{t}".encode()).decode()
+    return ({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraHeader",
+             "GIT_CONFIG_VALUE_0": "Authorization: Basic " + auth}, (t, auth))
+
+
+# routes: thin wrappers around GH_LOGIN
+def _login_http(e):
+    return HTTPException(400, e.message)
+
+
+@app.get("/api/gh/login/status")
+def gh_login_status():
+    return GH_LOGIN.status()
+
+
+@app.post("/api/gh/login/start")
+def gh_login_start():
+    try:
+        return GH_LOGIN.start()
+    except LoginError as e:
+        raise _login_http(e)
+
+
+@app.post("/api/gh/login/poll")
+def gh_login_poll():
+    return GH_LOGIN.poll()
+
+
+@app.post("/api/gh/login/cancel")
+def gh_login_cancel():
+    return {"cancelled": GH_LOGIN.cancel()}
+
+
+@app.post("/api/gh/login/logout")
+def gh_login_logout():
+    GH_LOGIN.logout()
+    return {"ok": True, "revoke_url": "https://github.com/settings/apps/authorizations"}
+
+
+@app.get("/api/gh/login/repos")
+def gh_login_repos():
+    try:
+        return GH_LOGIN.repos()
+    except LoginError as e:
+        raise _login_http(e)
 
 
 @app.post("/api/remote")
@@ -1177,7 +1621,10 @@ class _DropAuthOnRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def gh_raw(path, token):
-    """GET a GitHub API path that answers with text (job logs), following redirects."""
+    """GET a GitHub API path that answers with text (job logs), following redirects.
+    The token goes to api.github.com only: it is dropped on the redirect to log storage."""
+    pasted = (token or "").strip()
+    token = pasted or GH_LOGIN.access_token()
     h = {"User-Agent": "loom", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     if token:
         h["Authorization"] = "Bearer " + token
@@ -1186,7 +1633,7 @@ def gh_raw(path, token):
         with op.open(urllib.request.Request("https://api.github.com" + path, headers=h), timeout=30) as f:
             return f.read(LOG_MAX).decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
-        raise gh_error(e)
+        raise gh_error(e, from_login=bool(token and not pasted))
     except Exception as e:
         raise HTTPException(400, f"cannot reach GitHub: {e}")
 
@@ -2659,6 +3106,9 @@ IN THE PAGE
                 GitHub's commits under yours (rebase) and pushes. Conflicts
                 open a resolver with Continue / Skip / Abort.
   Partial stage click a file, then Stage hunk, or click lines to stage them.
+  GitHub login  Login with GitHub (top bar): enter the code on github.com and pick
+                repos. Saved in your system keychain, never shown to the page.
+                Set LOOM_GITHUB_CLIENT_ID / LOOM_GITHUB_APP_SLUG to use your own app.
   Pull requests push a branch, then the Pull requests tab: preview, create,
                 merge (merge / squash / rebase) and close PRs. Review opens a PR's
                 checks, files and comments: comment on lines, Approve or Request

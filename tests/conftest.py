@@ -25,6 +25,17 @@ def isolated_git(tmp_path_factory, monkeypatch):
     loom._cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def no_real_login(monkeypatch):
+    """Tests never touch your real keychain or GitHub login."""
+    monkeypatch.setattr(loom, "GH_LOGIN", loom.GitHubLogin("Iv-test", "loom-test", store=loom.MemoryStore(),
+                                                           post=_offline, api=_offline))
+
+
+def _offline(*a, **k):
+    raise loom.LoginError("offline", loom.OFFLINE)
+
+
 def git(cwd, *args, check=True):
     p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
     if check and p.returncode:

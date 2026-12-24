@@ -349,6 +349,24 @@ details.pf{border-top:1px solid var(--line);padding:6px 0}details.pf summary{cur
 .bn{width:1%;text-align:right;color:var(--text-muted);user-select:none}
 .hsd{white-space:pre;font:12px/1.45 var(--mono);max-height:50vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:calc(var(--radius-sm)*.7);padding:8px;margin:4px 0 8px}
 @media (max-width:720px){.tpls{grid-template-columns:1fr}}
+/* ---- Login with GitHub ---- */
+.acw{position:relative;flex:none}
+header:has(.acm){z-index:21}
+#ghb{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#ghb img,#ghb svg{width:20px;height:20px;border-radius:50%;display:block;flex:none}#ghb svg{fill:currentColor;border-radius:0;width:16px;height:16px}
+#ghb i{font-style:normal;opacity:.7;font-size:10px}
+#ghb.warn{border-color:var(--warning);box-shadow:0 0 0 2px color-mix(in srgb,var(--warning) 35%,transparent)}
+.acm{position:absolute;right:0;top:calc(100% + 6px);min-width:240px;max-width:92vw;z-index:20;display:flex;flex-direction:column;padding:6px;background:var(--bg-elevated);color:var(--tx);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-md);font:13px/1.4 var(--font-ui)}
+.acmh{display:flex;flex-direction:column;gap:2px;padding:6px 10px 9px;margin-bottom:4px;border-bottom:1px solid var(--line)}.acmh small{color:var(--dim)}
+.acm [role=menuitem]{font:inherit;text-align:left;background:none;border:0;color:var(--tx);padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;text-decoration:none}
+.acm [role=menuitem]:hover,.acm [role=menuitem]:focus-visible{background:var(--hover-strong);outline:2px solid var(--ac);outline-offset:-2px}
+.dsteps{margin:0 0 8px;padding-left:20px;line-height:1.6}
+.dcode{font:600 34px/1.2 var(--mono);letter-spacing:.18em;text-align:center;padding:14px;margin:8px 0 12px;border:1px dashed var(--border-strong);border-radius:var(--radius-md);background:var(--bg-inset);color:var(--tx);user-select:all}
+.dwait{display:flex;align-items:center;gap:8px;justify-content:center;margin:12px 0 2px}
+.spin{width:14px;height:14px;flex:none;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.no-anim .spin{animation:none;border-top-color:var(--line);background:var(--ac)}
+.rpl{max-height:55vh;overflow:auto;margin-top:10px}
+@media (max-width:720px){.tag{display:none}.hr{flex-wrap:wrap;min-width:0}.hr form{flex:1 1 100%;min-width:0}#ghb span{display:none}.dcode{font-size:26px;letter-spacing:.1em}.dlgb{width:96vw}}
 </style>
 <script>/* apply the last theme before first paint */try{const b=JSON.parse(localStorage.loomBoot||"null"),r=document.documentElement;if(b){for(const k in b.v)r.style.setProperty(k,b.v[k]);for(const k in b.d)if(k!="hidden")r.dataset[k]=b.d[k];r.classList.add(...b.c)}}catch(e){}document.documentElement.classList.add("js")</script>
 </head>
@@ -357,6 +375,7 @@ details.pf{border-top:1px solid var(--line);padding:6px 0}details.pf summary{cur
 <div class="brand"><img id="logo" src="data:image/png;base64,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" alt="Loom logo"></div>
 <div class="hr"><span class="tag"><b>Git &amp; GitHub, made easy.</b><br>Stage, commit, branch and push from one screen, and map any repo as a tree.</span>
 <form id="open"><input id="path" placeholder="/path/to/repo  or  https://github.com/owner/repo"><button type="button" class="btn pick" data-for="path" title="Browse folders">📁 Browse</button><button class="btn pri">Open</button><button type="button" class="btn" id="clb" title="Clone a repo from GitHub or any git URL">⤓ Clone</button></form>
+<span class="acw"><button type="button" class="btn" id="ghb">Login with GitHub</button></span>
 <select id="theme" title="Theme"></select>
 <button class="btn ghost" id="mode" title="Light / dark">☀</button><button class="btn ghost" id="setb" title="Settings (Ctrl+,)">⚙</button><button class="btn" id="helpb" style="--k:#6366f1">? Help</button></div>
 </header>
@@ -404,7 +423,9 @@ Press ? for help.</pre>
 <ol><li>Paste your repo folder in the top box and click <b>Open</b>.</li><li>Click <code>+</code> beside a file (or <b>Add all</b>) to stage it.</li><li>Write a message and click <b>Commit</b>.</li><li>Click <b>Push</b>.</li></ol>
 <h4>See a repo as a tree</h4>
 <p>Opening a local folder shows its files in the <b>Tree</b> tab. To map a GitHub repo, paste its link in the top box or drag the link onto the page. For private repos or rate-limit errors, put a token in the token box first. <b>Copy tree</b> copies a text version.</p>
-<h4>Push over HTTPS</h4>
+<h4>Login with GitHub</h4>
+<p>Click <b>Login with GitHub</b> in the top bar, then <b>Copy code and open GitHub</b>, paste the code on GitHub and pick the repositories Loom may use. Loom finishes by itself. Your login is kept in the system keychain (or for this session only if there is none) and is never shown to this page. Click your name for <b>Your repositories</b> (open or clone them), <b>Manage repositories</b>, <b>Switch account</b> and <b>Log out</b>. A pasted token still works and wins over the login.</p>
+<h4>Push over HTTPS with a token</h4>
 <ol><li>On GitHub: Settings → Developer settings → Personal access tokens. Create a fine-grained token with <i>Contents: Read and write</i> for your repo.</li><li>Paste <code>https://github.com/you/repo.git</code> in the Remote box and click <b>Set</b>.</li><li>Paste the token in the token box and click <b>Push</b> or <b>⇅ Sync</b>. The first push sets the upstream branch for you.</li></ol>
 <p>The token stays in this page's memory and is passed to git only for each network command (and to GitHub for pull requests). It is not saved in <code>.git/config</code> (needs git 2.31+). To avoid pasting it, run <code>git config --global credential.helper store</code> in a terminal, push once there, then use the normal <b>Push</b> button.</p>
 <h4>Push rejected? Press ⇅ Sync</h4>
@@ -779,7 +800,10 @@ async function loadRemote(u){
   view("Mapping "+u+" …");
   const r=await fetch("/api/remote",{method:"POST",headers:{"Content-Type":"application/json","X-Loom-Token":TOKEN},body:JSON.stringify({url:u,token:$("#tok").value})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok){rmap=null;view("✗ "+(j.detail||j.error||"request failed"));return}
+  if(!r.ok){rmap=null;view("✗ "+(j.detail||j.error||"request failed"));
+    if(/not found/i.test(j.detail||""))toast(acct.connected?"Loom can't see that repository. If it's private, give Loom's GitHub App access to it.":"That repository wasn't found. If it's private, log in with GitHub first.","bad",
+      acct.connected?[{label:"Choose repositories",f:openInstall}]:[{label:"Login with GitHub",f:()=>loginFlow()}]);
+    return}
   rmap=j;setTab("tree")}
 $("#cpt").onclick=()=>{if(curTree)copyMorph($("#cpt"),asText(curTree.d))};
 addEventListener("dragover",e=>e.preventDefault());
@@ -1067,7 +1091,7 @@ const ACTS=[{n:"Commit",k:"KeyC",f:click("commit")},{n:"Push",k:"KeyP",f:click("
   {n:"Sync with GitHub (fix rejected push)",k:"KeyY",f:()=>doSync("rebase")},{n:"Pull requests",k:"KeyU",f:tabTo("pr")},{n:"Branches & cleanup",k:"KeyB",f:tabTo("branches")},
   {n:"Interactive rebase",k:"KeyI",f:tabTo("rebase")},{n:"Resolve conflicts",k:"KeyX",f:tabTo("conflicts")},{n:"Workspace overview",k:"KeyW",f:tabTo("workspace")},
   {n:"GitHub Actions: runs and logs",k:"KeyN",f:tabTo("actions")},{n:"Issues",k:"KeyJ",f:tabTo("issues")},{n:"Tags & releases",k:"KeyE",f:tabTo("releases")},
-  {n:"Blame & file history",k:"KeyV",f:tabTo("history")},{n:"Stash list",f:tabTo("stashes")},{n:"Clone a repository",f:()=>cloneDialog()},{n:"Amend last commit",f:()=>amendLast()},
+  {n:"Blame & file history",k:"KeyV",f:tabTo("history")},{n:"Stash list",f:tabTo("stashes")},{n:"Clone a repository",f:()=>cloneDialog()},{n:"Login with GitHub",f:()=>loginFlow()},{n:"Your GitHub repositories",f:()=>repoPicker()},{n:"Log out of GitHub",f:()=>logout()},{n:"Amend last commit",f:()=>amendLast()},
   {n:"Undo last commit (keep changes)",f:()=>undoLast()},{n:"Run a workflow",f:()=>{setTab("actions");setTimeout(dispatchDialog,600)}},{n:"Add a workflow template (tests, Docker, Terraform)",f:()=>templateDialog()},
   {n:"New tag",f:()=>tagDialog()},{n:"Toggle Zen Loom",k:"KeyZ",f:zen},{n:"Toggle light / dark",k:"KeyM",f:()=>$("#mode").click()},{n:"Settings",k:"Comma",f:()=>openSettings(true)},{n:"Change theme",f:()=>{openSettings(true);setSec="appearance";renderSettings()}},{n:"Help",k:"KeyH",f:()=>hp(true)}];
 let sel=0,shown=[];
@@ -1404,7 +1428,7 @@ $("#view").addEventListener("click",async e=>{
   if(t.closest("[data-pp]")){await act("push",{upstream:true,branch:$("#prh").value});prPreview();return}
   const rb=t.closest("[data-rb]");if(rb){if(confirmD("Rebase "+st.branch+" onto origin/"+rb.dataset.rb+"?")){const r=await act("rebase",{onto:"origin/"+rb.dataset.rb});if(st.op&&st.op.op)setTab("conflicts");else if(r&&!r.exit_code)prPreview()}return}
   if(t.id=="prc"){
-    if(!tok()){toast("Creating a pull request needs a GitHub token in the token box.","bad",[{label:"Enter token",f:FIX.focus_token}]);return}
+    if(!signedIn()){needLogin("Creating a pull request");return}
     t.disabled=true;
     try{const p=await post("/api/gh/pr_create",{path,token:tok(),title:$("#prt").value.trim(),body:$("#prd").value,base:$("#prb").value,head:$("#prh").value,draft:$("#prdr").checked});
       toast('Pull request <a href="'+esc(p.url)+'" target="_blank" rel="noopener">#'+p.number+" "+esc(p.title)+"</a> created.","ok",[],true);showPR(p.head)}
@@ -1412,7 +1436,7 @@ $("#view").addEventListener("click",async e=>{
   const a=t.closest("[data-pa]");if(!a)return;
   const row=a.closest("[data-pr]"),n=+row.dataset.pr,pr=gi.pulls.find(x=>x.number==n);
   if(a.dataset.pa=="review"){showPRDetail(n);return}
-  if(!tok()){toast("Merging or closing needs a GitHub token.","bad",[{label:"Enter token",f:FIX.focus_token}]);return}
+  if(!signedIn()){needLogin("Merging or closing");return}
   if(a.dataset.pa=="close"){if(!confirmD("Close PR #"+n+" without merging?"))return;
     try{await post("/api/gh/pr_close",{path,token:tok(),number:n});toast("PR #"+n+" closed.");showPR()}catch(err){toast(err.message,"bad")}return}
   const m=row.querySelector("[data-pm]").value,del=row.querySelector("[data-pdel]");
@@ -1779,7 +1803,7 @@ const RUNI=r=>r.status!="completed"?(r.status=="waiting"?["⏸","y","waiting for
   :r.conclusion=="success"?["✓","g","passed"]:r.conclusion=="skipped"||r.conclusion=="neutral"?["–","","skipped"]:r.conclusion=="cancelled"?["⊘","","cancelled"]:["✗","r",(r.conclusion||"failed").replace(/_/g," ")];
 const ciPill=s=>s&&s.state&&s.state!="none"?'<span class="pill ci '+CI[s.state][1]+'" title="'+esc(s.passed+" passed · "+s.failed+" failed · "+s.pending+" running")+'">'+CI[s.state][0]+" "+CI[s.state][2]+"</span>":"";
 const agoISO=s=>{if(!s)return"";const d=(Date.now()-Date.parse(s))/1000;return d<60?"just now":d<3600?Math.round(d/60)+" min ago":d<86400?Math.round(d/3600)+" h ago":Math.round(d/86400)+" days ago"};
-const needTok=what=>{if(tok())return true;toast(what+" needs a GitHub token in the token box.","bad",[{label:"Enter token",f:FIX.focus_token}]);return false};
+const needTok=what=>{if(signedIn())return true;needLogin(what);return false};
 const md=t=>esc(t||"").replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/(^|\s)#(\d+)\b/g,'$1<b>#$2</b>');
 
 /* ---- a small dialog: dialog(title, html, [{label, value, kind}]) -> Promise(value | null) ---- */
@@ -1949,7 +1973,7 @@ async function showRun(id){
 }
 async function showLog(jobId,name){
   const box=$("#logbox");if(!box)return;ax.job=jobId;
-  if(!tok()){box.innerHTML='<div class="box warnb"><p>GitHub only gives job logs to signed-in users, even for public repos. Put a token in the token box (Actions: Read).</p><button class="btn" data-fix="focus_token">Enter token</button></div>';return}
+  if(!signedIn()){box.innerHTML='<div class="box warnb"><p>GitHub only gives job logs to signed-in users, even for public repos. Log in with GitHub, or put a token in the token box (Actions: Read).</p><button class="btn pri" data-fix="login">Login with GitHub</button><button class="btn" data-fix="focus_token">Enter token</button></div>';return}
   box.innerHTML='<div class="box"><p class="dim">Downloading the log…</p></div>';
   let j;try{j=await post("/api/gh/job_log",{path,token:tok(),job_id:jobId})}catch(e){box.innerHTML='<div class="box warnb"><p>'+esc(e.message)+"</p></div>";return}
   if(ax.job!=jobId)return;
@@ -2190,9 +2214,9 @@ $("#view").addEventListener("click",async e=>{
   if(st.op&&st.op.conflicts&&st.op.conflicts.length)setTab("conflicts");else showStashes()});
 
 /* ---- 12. clone, amend, undo ---- */
-async function cloneDialog(){
+async function cloneDialog(pre=""){
   const home=path?path.replace(/[\\/][^\\/]+[\\/]?$/,""):"";
-  const v=await dialog("Clone a repository",'<label>Repository</label><input id="clu" placeholder="owner/repo, https://github.com/owner/repo or git@github.com:owner/repo.git"><label>Into folder</label><div class="row" style="margin-top:0"><input id="cld" value="'+esc(home)+'" style="flex:1"><button type="button" class="btn pick" data-for="cld">📁 Browse</button></div><label>Folder name (optional)</label><input id="cln" placeholder="same as the repo"><p class="dim">Private repos use the token in the token box. It is not saved into the clone.</p>',
+  const v=await dialog("Clone a repository",'<label>Repository</label><input id="clu" placeholder="owner/repo, https://github.com/owner/repo or git@github.com:owner/repo.git" value="'+esc(typeof pre=="string"?pre:"")+'"><label>Into folder</label><div class="row" style="margin-top:0"><input id="cld" value="'+esc(home)+'" style="flex:1"><button type="button" class="btn pick" data-for="cld">📁 Browse</button></div><label>Folder name (optional)</label><input id="cln" placeholder="same as the repo"><p class="dim">Private repos use your GitHub login (or the token in the token box). It is not saved into the clone.</p>',
     [{label:"Cancel",value:null},{label:"⤓ Clone",kind:"pri",check:w=>{const ok=w.querySelector("#clu").value.trim()&&w.querySelector("#cld").value.trim();if(!ok)shake(w.querySelector("#clu"));return!!ok},value:w=>({url:w.querySelector("#clu").value.trim(),dest:w.querySelector("#cld").value.trim(),name:w.querySelector("#cln").value.trim()})}]);
   if(!v)return;const d=runCard();
   const r=await post("/api/clone",{...v,token:tok()}).catch(e=>({command:"git clone "+v.url,stdout:"",stderr:e.message,exit_code:1,duration:0}));
@@ -2209,7 +2233,131 @@ async function undoLast(){
   if(!path||!confirmD("Undo the last commit? Its changes stay staged, so nothing is lost."+(st.up&&!st.ahead?"\n\n⚠ That commit is already on GitHub.":"")))return;
   const m=await api("raw",{cmd:"log -1 --format=%B"});const r=await act("reset_soft");if(r&&!r.exit_code&&!$("#msg").value.trim()){$("#msg").value=m.stdout.trim();saveRepoState()}
 }
-$("#clb").onclick=cloneDialog;$("#amb").onclick=amendLast;$("#undob").onclick=undoLast;
+$("#clb").onclick=()=>cloneDialog();$("#amb").onclick=amendLast;$("#undob").onclick=undoLast;
+
+/* =====================================================================
+   Login with GitHub (GitHub App device flow). Tokens stay on the server.
+   ===================================================================== */
+let acct={connected:false},loginRun=null;
+const signedIn=()=>!!tok()||!!acct.connected;
+const installUrl=()=>acct.install_url||"https://github.com/apps/loom-by-echo404/installations/new";
+const openInstall=()=>window.open(installUrl(),"_blank","noopener");
+const GHMARK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
+async function getj(url){const r=await fetch(url,{headers:{"X-Loom-Token":TOKEN}});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(typeof j.detail=="string"?j.detail:j.error||"request failed");return j}
+const needLogin=what=>toast(what+" needs you to log in with GitHub, or a token in the token box.","bad",[{label:"Login with GitHub",f:()=>loginFlow()},{label:"Enter token",f:FIX.focus_token}]);
+const friendly=m=>/reach|network|fetch|internet/i.test(m)?"No internet connection: Loom can't reach GitHub. Check your connection and try again.":m;
+FIXL.login="Login with GitHub";FIX.login=()=>loginFlow();
+
+let acctWarned="";
+async function acctLoad(){
+  try{acct=await getj("/api/gh/login/status")}catch(e){acct={connected:false}}
+  acctRender();
+  if(acct.problem&&acct.problem!=acctWarned){acctWarned=acct.problem;toast(acct.problem,"bad",[{label:"Log in again",f:()=>loginFlow()}])}
+}
+function acctRender(){
+  const b=$("#ghb");if(!b)return;
+  if(acct.connected){const a=acct.avatar_url;
+    const src=a&&/^https:/.test(a)?a+(a.includes("?")?"&":"?")+"s=48":a;
+    b.innerHTML=(src?'<img src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':GHMARK)+"<span>"+esc(acct.login||"GitHub")+"</span><i aria-hidden=\"true\">▾</i>";
+    b.title="Signed in to GitHub as "+(acct.login||"?")+(acct.storage=="memory"?" (this session only: no keychain)":"");
+    const im=b.querySelector("img");if(im)im.onerror=()=>im.outerHTML=GHMARK;
+    b.setAttribute("aria-haspopup","menu");b.setAttribute("aria-label","GitHub account: "+(acct.login||""))}
+  else{b.innerHTML=GHMARK+"<span>Login with GitHub</span>";b.title="Use your GitHub repos without pasting a token";
+    b.removeAttribute("aria-haspopup");b.setAttribute("aria-label","Login with GitHub")}
+  b.classList.toggle("warn",!!acct.problem);b.setAttribute("aria-expanded","false");
+  $("#tok").placeholder=acct.connected?"Logged in with GitHub · token optional":"GitHub token (memory only, never saved)";
+}
+
+async function loginFlow(){
+  if(loginRun){loginRun.w&&loginRun.w.querySelector("#dgo")?.focus();return}
+  acctMenuClose();
+  let s;try{s=await post("/api/gh/login/start",{})}catch(e){toast(friendly(e.message),"bad",[{label:"Try again",f:()=>loginFlow()}]);return}
+  const run=loginRun={alive:true},deadline=Date.now()+s.expires_in*1000;
+  const html='<ol class="dsteps"><li>Copy the code and open GitHub.</li><li>Paste the code, then pick which repositories Loom may use and approve.</li><li>Come back here: Loom finishes by itself.</li></ol>'
+    +'<div class="dcode" id="dcd" aria-label="Your one-time code">'+esc(s.user_code)+"</div>"
+    +'<div class="row" style="justify-content:center"><button class="btn pri" id="dgo">⧉ Copy code and open GitHub</button></div>'
+    +'<p id="dst" class="dwait" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span>Waiting for GitHub…</span></p><p class="dim" id="dexp" style="text-align:center"></p>'
+    +'<p class="dim">Loom only sees the repositories you choose. Add more any time: <a href="'+esc(installUrl())+'" target="_blank" rel="noopener">Choose repositories ↗</a></p>';
+  const say=(t,bad)=>{const e=run.w&&run.w.querySelector("#dst");if(e){e.classList.toggle("warnt",!!bad);e.querySelector("span:last-child").textContent=t}};
+  const end=(msg,again)=>{run.alive=false;loginRun=null;const c=run.w&&run.w.querySelector(".dlgc");if(!c)return;
+    c.innerHTML='<div class="box warnb" role="alert"><p>'+esc(msg)+"</p></div>"+(again?'<div class="row" style="justify-content:center"><button class="btn pri" id="dre">Get a new code</button></div>':"");
+    const re=c.querySelector("#dre");if(re){re.onclick=()=>{run.done("again");loginFlow()};re.focus()}};
+  const tick=()=>{if(!run.alive)return;const left=Math.max(0,Math.round((deadline-Date.now())/1000)),e=run.w&&run.w.querySelector("#dexp");
+    if(e)e.textContent="The code works for "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" more.";if(left>0)setTimeout(tick,1000)};
+  const loop=wait=>setTimeout(async()=>{
+    if(!run.alive)return;let r;
+    try{r=await post("/api/gh/login/poll",{})}catch(e){r={status:"offline",retry_in:s.interval}}
+    if(!run.alive)return;
+    if(r.status=="pending"){say(r.slowed?"Waiting for GitHub… (GitHub asked Loom to check less often)":"Waiting for GitHub…");return loop(r.retry_in||s.interval)}
+    if(r.status=="offline"){say("No internet connection. Still waiting, Loom keeps retrying…",true);return loop(r.retry_in||s.interval)}
+    if(r.status=="ok"){run.alive=false;loginRun=null;run.done("ok");await acctLoad();
+      toast("Logged in to GitHub as "+(r.login||"you")+"."+(r.storage=="memory"?" "+r.storage_note:""),"ok",[{label:"Your repositories",f:repoPicker}]);return}
+    if(r.status=="expired")return end(r.message||"The code expired. Get a new code and try again.",true);
+    if(r.status=="denied")return end(r.message||"The login was cancelled on GitHub.",true);
+    if(r.status=="idle")return end("This login was cancelled.",true);
+    end(r.message||"GitHub refused the login.",r.status!="disabled");
+  },Math.max(1,wait)*1000);
+  dialog("Login with GitHub",html,[{label:"Cancel",value:"cancel"}],{init:(w,done)=>{run.w=w;run.done=done;
+    const go=w.querySelector("#dgo");go.onclick=async()=>{try{await navigator.clipboard.writeText(s.user_code)}catch(e){}
+      window.open(s.verification_uri,"_blank","noopener");go.textContent="✓ Code copied: paste it on GitHub";say("Waiting for GitHub…")};
+    setTimeout(()=>go.focus(),0);tick();loop(s.interval)}}).then(v=>{
+      if(run.alive){run.alive=false;loginRun=null;post("/api/gh/login/cancel",{}).catch(()=>{});toast("Login cancelled. You can log in any time from the top bar.")}});
+}
+
+function acctMenuClose(){const m=$(".acm");if(m){m.remove();$("#ghb").setAttribute("aria-expanded","false")}}
+function acctMenu(){
+  if($(".acm")){acctMenuClose();return}
+  const m=document.createElement("div");m.className="acm";m.setAttribute("role","menu");m.setAttribute("aria-label","GitHub account");
+  m.innerHTML='<div class="acmh"><b>'+esc(acct.name||acct.login)+"</b><small>@"+esc(acct.login)+"</small>"
+    +(acct.storage=="memory"?'<small class="warnt">This session only: no system keychain</small>':"<small>Saved in your system keychain</small>")+"</div>"
+    +'<button role="menuitem" data-am="repos">Your repositories…</button><a role="menuitem" href="'+esc(installUrl())+'" target="_blank" rel="noopener">Manage repositories ↗</a>'
+    +'<button role="menuitem" data-am="switch">Switch account</button><button role="menuitem" data-am="logout">Log out</button>';
+  $(".acw").append(m);$("#ghb").setAttribute("aria-expanded","true");
+  if(m.getBoundingClientRect().left<4){m.style.right="auto";m.style.left="0"}       // button near the left edge (small screens)
+  const items=[...m.querySelectorAll("[role=menuitem]")];items[0].focus();
+  m.addEventListener("keydown",e=>{const i=items.indexOf(document.activeElement);
+    if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();items[(i+(e.key=="ArrowDown"?1:items.length-1))%items.length].focus()}
+    else if(e.key=="Escape"){e.stopPropagation();acctMenuClose();$("#ghb").focus()}
+    else if(e.key=="Tab")acctMenuClose()});
+  m.addEventListener("click",async e=>{const a=e.target.closest("[role=menuitem]");if(!a)return;acctMenuClose();
+    const k=a.dataset.am;if(k=="repos")repoPicker();else if(k=="logout")logout();else if(k=="switch")switchAccount()});
+}
+document.addEventListener("mousedown",e=>{if($(".acm")&&!e.target.closest(".acw"))acctMenuClose()});
+async function logout(quiet){
+  let r={};try{r=await post("/api/gh/login/logout",{})}catch(e){toast(e.message,"bad");return false}
+  await acctLoad();
+  if(!quiet)toast("Logged out. Loom forgot your GitHub login on this computer. To remove Loom's access on GitHub too, revoke it there.","ok",[{label:"Open GitHub settings",f:()=>window.open(r.revoke_url||"https://github.com/settings/apps/authorizations","_blank","noopener")}]);
+  return true}
+async function switchAccount(){
+  const v=await dialog("Switch GitHub account","<p>Loom logs you out, then shows a new code.</p><p>GitHub uses whichever account is signed in on github.com in your browser. If it's the wrong one, sign out there first (or open the code page in a private window), then sign in with the account you want.</p>",
+    [{label:"Cancel",value:null},{label:"Log out and continue",kind:"pri",value:"go"}]);
+  if(v=="go"&&await logout(true))loginFlow()}
+
+async function repoPicker(){
+  if(!acct.connected)return loginFlow();
+  dialog("Your GitHub repositories",'<div class="row" style="margin-top:0"><input id="rpq" type="search" placeholder="Search repositories" aria-label="Search repositories" style="flex:1"><a class="btn ghost" href="'+esc(installUrl())+'" target="_blank" rel="noopener">Choose repositories ↗</a><button class="btn ghost" id="rpr" title="Reload the list">↻</button></div><div id="rpl" class="lst rpl" role="list" aria-live="polite"><p class="dim">Loading…</p></div>',
+    [{label:"Close",value:null}],{wide:true,init:(w,done)=>{
+      let all=[];const L=w.querySelector("#rpl"),q=w.querySelector("#rpq");
+      const draw=()=>{const f=q.value.trim().toLowerCase(),list=all.filter(r=>!f||(r.full_name+" "+r.description).toLowerCase().includes(f));
+        if(!all.length){L.innerHTML='<div class="box warnb"><p>Loom can\'t see any repositories yet. Install Loom\'s GitHub App on your account or organisation and pick the repositories it may use, then press ↻.</p><a class="btn pri" href="'+esc(installUrl())+'" target="_blank" rel="noopener">Choose repositories ↗</a></div>';return}
+        L.innerHTML=list.length?list.slice(0,300).map(r=>'<div class="li" role="listitem"><span class="fn"><b>'+esc(r.full_name)+"</b> "+(r.private?'<span class="pill">private</span>':"")
+          +"<br><small>"+(r.description?esc(r.description.slice(0,120))+" · ":"")+(r.updated?"updated "+agoISO(r.updated):"")+'</small></span><button class="btn ghost" data-ro="'+esc(r.full_name)+'" aria-label="Open '+esc(r.full_name)+'">Open</button><button class="btn" data-rc="'+esc(r.full_name)+'" aria-label="Clone '+esc(r.full_name)+'">⤓ Clone</button></div>').join("")
+          :'<p class="dim">No repository matches “'+esc(q.value)+'”. Not in the list? <a href="'+esc(installUrl())+'" target="_blank" rel="noopener">Give Loom access to it ↗</a></p>'};
+      const load=async()=>{L.innerHTML='<p class="dim">Loading…</p>';
+        try{all=(await getj("/api/gh/login/repos")).repos;draw()}
+        catch(e){L.innerHTML='<div class="box warnb" role="alert"><p>'+esc(friendly(e.message))+"</p></div>";if(/log in/i.test(e.message))acctLoad()}};
+      q.oninput=draw;q.onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();const b=L.querySelector("[data-ro]");if(b)b.focus()}};
+      w.querySelector("#rpr").onclick=load;
+      L.onclick=e=>{const o=e.target.closest("[data-ro]"),c=e.target.closest("[data-rc]");
+        if(o){done();const u="https://github.com/"+o.dataset.ro;$("#path").value=u;loadRemote(u)}
+        else if(c){done();cloneDialog(c.dataset.rc)}};
+      load()}});
+}
+$("#ghb").onclick=()=>acct.connected?acctMenu():loginFlow();
+$("#ghb").addEventListener("keydown",e=>{if(e.key=="ArrowDown"&&acct.connected){e.preventDefault();if(!$(".acm"))acctMenu()}});
+let acctSeen=0;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-acctSeen>60000){acctSeen=Date.now();acctLoad()}});
+acctLoad();
 
 applyAll();
 loadServerSettings();

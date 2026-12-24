@@ -94,7 +94,7 @@ Loom is a single Python file plus a single HTML page. It runs on your own machin
 
 - Python 3.9+
 - `git` on your PATH (2.31+ for token-based HTTPS push)
-- Python packages: `fastapi` and `uvicorn`
+- Python packages: `fastapi`, `uvicorn` and `keyring` (keyring keeps your GitHub login in the system keychain; Loom works without it, but then the login lasts for one session)
 
 ## Install
 
@@ -195,7 +195,33 @@ Paste a GitHub link into the top box, or drag the link onto the page. Then use t
 
 The remote graph shows the history of one branch (the one in the link, or the default branch), up to 100 commits, with branch and tag labels. The local graph shows all branches.
 
-### Push over HTTPS
+### Login with GitHub
+
+The easy way to use GitHub from Loom: no token to create or paste.
+
+1. Click **Login with GitHub** in the top bar.
+2. Click **Copy code and open GitHub**. Paste the code on the GitHub page that opens.
+3. GitHub asks which repositories Loom may use. Pick them and approve. Loom finishes by itself and shows your avatar and name.
+
+After that, Fetch, Pull, Push, Sync, Clone, pull requests, Actions, issues and releases use your login. Click your name for:
+
+- **Your repositories**: search the repositories you gave Loom, then **Open** (see it as a tree without cloning) or **⤓ Clone**
+- **Manage repositories**: add or remove repositories on GitHub (`https://github.com/apps/loom-by-echo404/installations/new`)
+- **Switch account** and **Log out**
+
+How it works and what's stored:
+
+- Loom uses a GitHub App with the *device flow*: there's no client secret or private key in Loom, and you approve on github.com, not in Loom.
+- Your login is saved in the system keychain (Keychain on macOS, Credential Manager on Windows, Secret Service / KWallet on Linux) through the `keyring` package. With no keychain (some minimal Linux setups, containers), Loom keeps it in memory only and tells you; you log in again next time.
+- The tokens never reach the page, `settings.json`, `.git/config` or any log, and are only sent to `github.com` and `api.github.com`. For git, the login is passed per command and scoped to `https://github.com/`, so git never sends it to another remote.
+- Loom renews the login shortly before it expires. If GitHub won't renew it, Loom asks you to log in again.
+- **Log out** forgets the login on this computer. To remove Loom's access on GitHub too, revoke it in GitHub › Settings › Applications.
+- A token pasted in the token box still works and wins over the login, for that tab.
+- Login is optional: everything local works without it.
+
+Use your own GitHub App by setting `LOOM_GITHUB_CLIENT_ID` and `LOOM_GITHUB_APP_SLUG` before starting Loom. The app needs **Enable Device Flow** ticked, and these repository permissions for all of Loom's features: Contents, Pull requests, Issues, Actions, Workflows and Deployments (Read and write), Checks and Commit statuses (Read), Metadata (Read). With *Expire user authorization tokens* on (GitHub's default), Loom refreshes tokens for you.
+
+### Push over HTTPS with a token
 1. On GitHub go to *Settings → Developer settings → Personal access tokens* and create a fine-grained token with **Contents: Read and write** (and **Pull requests: Read and write** for PRs) for your repo.
 2. In Loom's **Remote** box paste `https://github.com/you/repo.git` and press **Set**.
 3. Paste the token in the token box and press **Push** or **⇅ Sync**. The first push sets the upstream branch for you.
@@ -245,6 +271,7 @@ Loom is meant for use on your own machine.
 - Every API call needs a random per-run token, sent in the `X-Loom-Token` header.
 - The local file viewer only reads files inside the repo folder you opened. Paths that escape it are refused.
 - The Browse picker only lists names of folders and files (never contents), and needs the same token.
+- **Login with GitHub** keeps its tokens on the Loom server side, in the system keychain (or memory if there is none). They are never sent to the page, written to `settings.json`, `.git/config` or logs, or sent to any host but `github.com` and `api.github.com`. Redirects to other hosts (such as Actions log downloads) drop the token.
 - Tokens you paste stay in the page's memory, are sent only with the request that needs them, and are never stored or logged. They are redacted from command output.
 - The conflict resolver and hunk staging only write inside the opened repo, and the resolver refuses to save if the file changed on disk since you opened it.
 - Every commit is scanned for keys and passwords first (see above). The scan runs locally; nothing is sent anywhere.
@@ -296,11 +323,14 @@ All routes live under `/api/` and require the token header.
 | `POST /api/tags`, `/api/gh/releases`, `/api/gh/release_create`, `/api/gh/release_notes`, `/api/gh/release_delete` | Tags and releases |
 | `POST /api/blame`, `/api/file_history`, `/api/show_file` | Blame and file history |
 | `POST /api/secret_scan`, `/api/clone` | Scan staged changes for secrets; clone a repo |
+| `GET /api/gh/login/status`, `POST /api/gh/login/start`, `/poll`, `/cancel`, `/logout`, `GET /api/gh/login/repos` | Login with GitHub (device flow): status without tokens, start and poll the code, log out, list the repositories the app can use |
 | `GET /api/settings`, `PUT /api/settings` | Read and save preferences (JSON with `"version": 1`) |
 
 ## Contributing
 
 Issues and pull requests are welcome. There is no build step: edit `loom.py` or `index.html` and restart.
+
+Other tools can reuse the GitHub login without the web UI: `import loom`, then use `loom.GH_LOGIN` (or build your own `loom.GitHubLogin(client_id, app_slug)`): `start()`, `poll()`, `access_token()`, `repos()`, `logout()`. Those functions don't depend on FastAPI.
 
 Run the tests before sending a change. They use temporary git repos and a fake GitHub, so they need no network or token:
 
